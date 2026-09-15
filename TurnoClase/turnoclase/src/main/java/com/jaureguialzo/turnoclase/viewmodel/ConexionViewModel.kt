@@ -4,6 +4,10 @@ package com.jaureguialzo.turnoclase.viewmodel
 
 import android.app.Application
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -12,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.Timestamp
+import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
@@ -75,10 +80,25 @@ class ConexionViewModel(application: Application) : AndroidViewModel(application
 
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance().also {
         it.firestoreSettings = FirebaseFirestoreSettings.Builder()
-            .setPersistenceEnabled(false)
-            .build()
-    }
+             .setPersistenceEnabled(false)
+             .build()
+     }
     private val mAuth = FirebaseAuth.getInstance()
+    private val appCheck = FirebaseAppCheck.getInstance()
+
+     // Red: reconectamos en segundo plano cuando vuelve la conexión para no dejar al
+     // alumno atascado en un estado de error por pérdida de red.
+    private val connectivityManager =
+        application.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    private var callbackRegistrado = false
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            viewModelScope.launch {
+                if (mostrandoTurno && errorRed) reintentar()
+                Log.d(TAG, "Red disponible")
+             }
+         }
+     }
 
     var uid: String? = null
     var refAula: DocumentReference? = null
@@ -99,6 +119,14 @@ class ConexionViewModel(application: Application) : AndroidViewModel(application
     // MARK: - Inicialización
 
     fun iniciar() {
+        val request = NetworkRequest.Builder()
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .build()
+        if (!callbackRegistrado) {
+            connectivityManager.registerNetworkCallback(request, networkCallback)
+            callbackRegistrado = true
+         }
+
         codigoAula = prefs.getString("codigoAula", "") ?: ""
         nombreUsuario = prefs.getString("nombreUsuario", "") ?: ""
         historicoAulas = AulaHistoricoRepo.cargar(prefs)
@@ -141,13 +169,17 @@ class ConexionViewModel(application: Application) : AndroidViewModel(application
                 // renovar tokens de red simultáneamente tras días de inactividad.
                 val result = withTimeout(20_000) {
                     mAuth.signInAnonymously().await()
-                }
+                 }
+                // Tras días de inactividad el token de App Check (y a veces el de Auth)
+                // puede seguir caducado; forzamos la renovación para que las siguientes
+                // peticiones a Firestore no fallen con un token expirado.
+                refrescarTokens()
                 uid = result.user?.uid
                 Log.d(TAG, "Registrado como usuario con UID: $uid")
                 actualizarAlumno(nombre)
                 encolarAlumno(codigo)
                 mostrandoTurno = true
-            } catch (e: Exception) {
+             } catch (e: Exception) {
                 Log.e(TAG, "Error de inicio de sesión: ${e.message}")
                 errorRed = true
                 estadoTurno = EstadoTurno.Error(
@@ -459,15 +491,18 @@ class ConexionViewModel(application: Application) : AndroidViewModel(application
             try {
                 val result = withTimeout(20_000) {
                     mAuth.signInAnonymously().await()
-                }
+                  }
+                // Asegurar que el token de App Check y de Auth estén frescos antes de
+                // reconectar, incluso si la sesión ya existía.
+                refrescarTokens()
                 uid = result.user?.uid
                 actualizarAlumno(nombre)
                 encolarAlumno(codigo)
-            } catch (e: Exception) {
+              } catch (e: Exception) {
                 Log.e(TAG, "Error al reintentar sign-in: ${e.message}")
                 terminarCarga()
-            }
-        }
+              }
+          }
     }
 
     fun cancelar() {
@@ -620,10 +655,30 @@ class ConexionViewModel(application: Application) : AndroidViewModel(application
         desconectarListeners()
         timerJob?.cancel()
         pantallaJob?.cancel()
-    }
+        if (callbackRegistrado) {
+            runCatching {
+                connectivityManager.unregisterNetworkCallback(networkCallback)
+             }
+            callbackRegistrado = false
+         }
+     }
 
-    companion object {
+     // Refresca el token de App Check (Play Integrity) y el ID token de Auth
+     // forzando la renovación contra el servidor. Tras días de inactividad ambos
+     // tokens suelen estar caducados y el SDK solo los renueva si se pide una
+     // renovación forzada; de lo contrario las peticiones a Firestore siguen con
+     // un token expirado y fallan hasta que se cierra la app y se arranca de nuevo.
+    private suspend fun refrescarTokens() {
+        runCatching {
+            appCheck.getToken(true).await()
+          }
+        runCatching {
+            mAuth.currentUser?.getIdToken(true)?.await()
+          }
+       }
+
+     companion object {
         private const val TAG = "ConexionViewModel"
-    }
-}
+      }
+   }
 
