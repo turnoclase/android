@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.Timestamp
+import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.BuildConfig
 import com.google.firebase.firestore.CollectionReference
@@ -77,6 +78,7 @@ class AulaViewModel(application: Application) : AndroidViewModel(application) {
             .build()
     }
     private val mAuth = FirebaseAuth.getInstance()
+    private val appCheck = FirebaseAppCheck.getInstance()
     private val functions = FirebaseFunctions.getInstance("europe-west1")
 
     var uid: String? = null
@@ -117,8 +119,8 @@ class AulaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun iniciar() {
         val request = NetworkRequest.Builder()
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            .build()
+             .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+             .build()
         connectivityManager.registerNetworkCallback(request, networkCallback)
 
         Log.d(TAG, "Iniciando la aplicación...")
@@ -136,43 +138,43 @@ class AulaViewModel(application: Application) : AndroidViewModel(application) {
             mostrarIndicador = false
             numAulas = 0
 
-            mAuth.signInAnonymously()
-                .addOnCompleteListener { task ->
-                    if (task.isSuccessful) {
-                        viewModelScope.launch(Dispatchers.Main) {
-                            uid = mAuth.currentUser?.uid
-                            Log.d(TAG, "Registrado como usuario con UID: $uid")
+             // Timeout para que un refresco de tokens (App Check + Auth) en arranque
+             // en frío no bloquee la app para siempre sin dar opción de reintentar.
+            viewModelScope.launch {
+                try {
+                    withTimeout(20_000) {
+                        mAuth.signInAnonymously().await()
+                     }
+                     // Tras días de inactividad el token de App Check (y/o de Auth) puede
+                     // seguir caducado; forzamos su renovación antes de reconectar.
+                     refrescarTokens()
+                     uid = mAuth.currentUser?.uid
+                     Log.d(TAG, "Registrado como usuario con UID: $uid")
 
-                            val uidAnterior = prefs.getString("uidAnterior", "") ?: ""
-                            if (uidAnterior.isNotEmpty() && uidAnterior != uid) {
-                                uid = uidAnterior
-                                Log.d(TAG, "Ya estaba registrado con UID: $uidAnterior")
-                            } else {
-                                prefs.edit().putString("uidAnterior", uid).apply()
-                            }
+                     val uidAnterior = prefs.getString("uidAnterior", "") ?: ""
+                     if (uidAnterior.isNotEmpty() && uidAnterior != uid) {
+                         uid = uidAnterior
+                         Log.d(TAG, "Ya estaba registrado con UID: $uidAnterior")
+                      } else {
+                         prefs.edit().putString("uidAnterior", uid).apply()
+                      }
 
-                            val codigoAulaConectada =
-                                prefs.getString("codigoAulaConectada", "") ?: ""
-                            val pinConectada = prefs.getString("pinConectada", "") ?: ""
-
-                            if (codigoAulaConectada.isNotEmpty() && pinConectada.isNotEmpty()) {
-                                buscarAula(codigo = codigoAulaConectada, pin = pinConectada)
-                            } else {
-                                conectarAula()
-                            }
-                        }
-                    } else {
-                        viewModelScope.launch(Dispatchers.Main) {
-                            Log.e(TAG, "Error de inicio de sesión: ${task.exception?.message}")
-                            terminarCarga()
-                            errorRed = true
-                            actualizarAulaUI(codigo = "?", enColaVal = 0)
-                        }
-                    }
-                }
+                     val codigoAulaConectada = prefs.getString("codigoAulaConectada", "") ?: ""
+                     val pinConectada = prefs.getString("pinConectada", "") ?: ""
+                     if (codigoAulaConectada.isNotEmpty() && pinConectada.isNotEmpty()) {
+                         buscarAula(codigo = codigoAulaConectada, pin = pinConectada)
+                      } else {
+                         conectarAula()
+                      }
+                  } catch (e: Exception) {
+                     Log.e(TAG, "Error de inicio de sesión: ${e.message}")
+                     terminarCarga()
+                     errorRed = true
+                     actualizarAulaUI(codigo = "?", enColaVal = 0)
+                 }
+             }
         }
     }
-
     // MARK: - Conectar aula
 
     fun conectarAula(posicion: Int = 0) {
@@ -590,47 +592,51 @@ class AulaViewModel(application: Application) : AndroidViewModel(application) {
         desconectarListeners()
         iniciarCarga()
 
-        // Si ya tenemos uid, refrescamos el token de forma preventiva antes de reconectar.
-        // El token puede estar caducado tras días de inactividad aunque uid no sea null.
-        if (uid != null) {
-            viewModelScope.launch(Dispatchers.Main) {
-                runCatching { mAuth.currentUser?.getIdToken(false)?.await() }
-                val codigoAulaConectada = prefs.getString("codigoAulaConectada", "") ?: ""
-                val pinConectada = prefs.getString("pinConectada", "") ?: ""
-                if (codigoAulaConectada.isNotEmpty() && pinConectada.isNotEmpty()) {
-                    buscarAula(codigo = codigoAulaConectada, pin = pinConectada)
-                } else {
-                    conectarAula(posicion = aulaActual)
-                }
-            }
-            return
-        }
+         // Si ya tenemos uid, forzamos la renovación de los tokens de App Check y
+         // Auth (pueden estar caducados tras días de inactividad) antes de reconectar.
+         if (uid != null) {
+             viewModelScope.launch {
+                 refrescarTokens()
+                 val codigoAulaConectada = prefs.getString("codigoAulaConectada", "") ?: ""
+                 val pinConectada = prefs.getString("pinConectada", "") ?: ""
+                 if (codigoAulaConectada.isNotEmpty() && pinConectada.isNotEmpty()) {
+                     buscarAula(codigo = codigoAulaConectada, pin = pinConectada)
+                 } else {
+                     conectarAula(posicion = aulaActual)
+                 }
+             }
+             return
+         }
 
-        mAuth.signInAnonymously().addOnCompleteListener { task ->
-            viewModelScope.launch(Dispatchers.Main) {
-                if (task.isSuccessful) {
-                    uid = mAuth.currentUser?.uid
-                    val uidAnterior = prefs.getString("uidAnterior", "") ?: ""
-                    if (uidAnterior.isNotEmpty() && uidAnterior != uid) {
-                        uid = uidAnterior
-                    } else {
-                        prefs.edit().putString("uidAnterior", uid).apply()
-                    }
-                    val codigoAulaConectada = prefs.getString("codigoAulaConectada", "") ?: ""
-                    val pinConectada = prefs.getString("pinConectada", "") ?: ""
-                    if (codigoAulaConectada.isNotEmpty() && pinConectada.isNotEmpty()) {
-                        buscarAula(codigo = codigoAulaConectada, pin = pinConectada)
-                    } else {
-                        conectarAula(posicion = aulaActual)
-                    }
-                } else {
-                    Log.e(TAG, "Error al reintentar sign-in: ${task.exception?.message}")
-                    terminarCarga()
-                    actualizarAulaUI(codigo = "?", enColaVal = 0)
-                }
-            }
-        }
-    }
+         // Sin sesión: creamos una nueva con timeout y forzamos la renovación del
+         // token de App Check para que las siguientes peticiones no fallen.
+         viewModelScope.launch {
+             try {
+                 withTimeout(20_000) {
+                     mAuth.signInAnonymously().await()
+                  }
+                 refrescarTokens()
+                 uid = mAuth.currentUser?.uid
+                 val uidAnterior = prefs.getString("uidAnterior", "") ?: ""
+                 if (uidAnterior.isNotEmpty() && uidAnterior != uid) {
+                     uid = uidAnterior
+                 } else {
+                     prefs.edit().putString("uidAnterior", uid).apply()
+                 }
+                 val codigoAulaConectada = prefs.getString("codigoAulaConectada", "") ?: ""
+                 val pinConectada = prefs.getString("pinConectada", "") ?: ""
+                 if (codigoAulaConectada.isNotEmpty() && pinConectada.isNotEmpty()) {
+                     buscarAula(codigo = codigoAulaConectada, pin = pinConectada)
+                 } else {
+                     conectarAula(posicion = aulaActual)
+                 }
+             } catch (e: Exception) {
+                 Log.e(TAG, "Error al reintentar sign-in: ${e.message}")
+                 terminarCarga()
+                 actualizarAulaUI(codigo = "?", enColaVal = 0)
+             }
+         }
+     }
 
     // MARK: - Borrar aula
 
@@ -799,10 +805,23 @@ class AulaViewModel(application: Application) : AndroidViewModel(application) {
         desconectarListeners()
         try {
             connectivityManager.unregisterNetworkCallback(networkCallback)
-        } catch (e: Exception) {
-            // Ignorar
+         } catch (e: Exception) {
+             // Ignorar
+         }
+     }
+
+     // Forzar la renovación de los tokens de App Check y Auth contra el servidor.
+     // Tras días de inactividad pueden estar caducados y solo se renuevan si se pide
+     // una renovación forzada; de lo contrario las peticiones siguen con un token
+     // expirado y fallan hasta que se cierra la app y se arranca de nuevo.
+    private suspend fun refrescarTokens() {
+        runCatching {
+            appCheck.getToken(true).await()
+          }
+        runCatching {
+            mAuth.currentUser?.getIdToken(true)?.await()
+          }
         }
-    }
 
     companion object {
         private const val TAG = "AulaViewModel"
