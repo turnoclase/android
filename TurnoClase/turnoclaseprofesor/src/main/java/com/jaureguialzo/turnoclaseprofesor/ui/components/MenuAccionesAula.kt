@@ -9,12 +9,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -23,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -107,7 +105,7 @@ fun MenuAccionesAula(
                 },
                 leadingContent = {
                     Icon(
-                        Icons.Default.Timer,
+                        painterResource(R.drawable.cronometro),
                         contentDescription = null,
                         tint = Azul
                     )
@@ -158,7 +156,7 @@ fun MenuAccionesAula(
                 headlineContent = { Text(stringResource(R.string.menu_accion_conectar)) },
                 leadingContent = {
                     Icon(
-                        Icons.Default.Link,
+                        painterResource(R.drawable.enlace),
                         contentDescription = null,
                         tint = Azul
                     )
@@ -178,7 +176,7 @@ fun MenuAccionesAula(
                 },
                 leadingContent = {
                     Icon(
-                        Icons.Default.Cancel,
+                        painterResource(R.drawable.cancelar),
                         contentDescription = null,
                         tint = Rojo
                     )

@@ -17,7 +17,7 @@
 
 package com.jaureguialzo.turnoclaseprofesor
 
-import androidx.multidex.MultiDexApplication
+import android.app.Application
 import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
@@ -32,7 +32,7 @@ import kotlinx.coroutines.tasks.await
 /**
  * Created by widemos on 19/6/15.
  */
-class App : MultiDexApplication() {
+class App : Application() {
 
     // Detectar si la conexión de red está activa o no
     override fun onCreate() {

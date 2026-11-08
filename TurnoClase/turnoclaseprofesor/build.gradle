@@ -23,7 +23,6 @@ android {
         versionCode 76
         versionName "4.0.7"
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        multiDexEnabled true
     }
     signingConfigs {
         release {
@@ -35,7 +34,12 @@ android {
     }
     buildTypes {
         release {
-            minifyEnabled false
+            // REF: Optimización DEX (requisito Play, feb 2027): R8 en modo completo con
+            // shrinking de código y de recursos. Requiere probar el build release en un
+            // dispositivo real antes de subirlo.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig signingConfigs.release
         }
     }
@@ -60,7 +64,6 @@ android {
 
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
-    implementation "androidx.multidex:multidex:2.0.1"
     implementation "androidx.appcompat:appcompat:1.8.0"
 
     implementation(platform("com.google.firebase:firebase-bom:35.1.0"))
@@ -76,8 +79,9 @@ dependencies {
     implementation platform("androidx.compose:compose-bom:2026.09.00")
     implementation "androidx.compose.ui:ui"
     implementation "androidx.compose.material3:material3"
-    implementation "androidx.compose.ui:ui-tooling-preview"
-    implementation "androidx.compose.material:material-icons-extended"
+    debugImplementation "androidx.compose.ui:ui-tooling-preview"
+    // Solo el set core de iconos (material-icons-extended añade ~11.000 clases al DEX).
+    implementation "androidx.compose.material:material-icons-core"
     implementation "androidx.activity:activity-compose:1.13.0"
     implementation "androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0"
     implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.0"

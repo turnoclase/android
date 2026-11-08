@@ -1,28 +1,18 @@
-# Add project specific ProGuard rules here.
-# By default, the flags in this file are appended to flags specified
-# in /Users/widemos/Library/Android/sdk/tools/proguard/proguard-android.txt
-# You can edit the include path and order by changing the proguardFiles
-# directive in build.gradle.
+# Reglas ProGuard/R8 específicas del módulo.
 #
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# La base común es proguard-android-optimize.txt (referenciada en build.gradle) y las
+# consumer rules que las propias librerías (Firebase, Play Services, Compose, Kotlin...)
+# llevan empaquetadas en sus AARs, que cubren sus usos internos por reflexión.
+#
+# Añadir aquí solo reglas -keep estrictamente necesarias (a nivel de clase o miembro,
+# nunca de paquete completo) y probadas contra el build release: los -keep amplios
+# bloquean la ofuscación y el shrinking que mide Google Play.
 
-# Add any project specific keep options here:
-
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
-
+# Algunas librerías leen anotaciones y firmas de tipos en tiempo de ejecución.
 -keepattributes *Annotation*
 -keepattributes Signature
--dontwarn com.squareup.**
--keep class com.squareup.** { *; }
--dontwarn com.parse.**
--keep class com.parse.** { *; }
 
+# Eliminar las llamadas de depuración a android.util.Log en release.
 -assumenosideeffects class android.util.Log {
     public static *** d(...);
     public static *** w(...);

@@ -18,8 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -194,7 +192,7 @@ fun PantallaInicialScreen(
                                     .padding(end = 4.dp)
                                     .size(36.dp)
                             ) {
-                                Icon(Icons.Default.FilterList, null, tint = Color.Gray.copy(0.7f))
+                                Icon(painterResource(R.drawable.filtro), null, tint = Color.Gray.copy(0.7f))
                             }
                         }
                     }
