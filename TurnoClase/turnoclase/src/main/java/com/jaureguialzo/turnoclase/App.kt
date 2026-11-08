@@ -20,8 +20,6 @@ package com.jaureguialzo.turnoclase
 import android.app.Application
 import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.FirebaseAppCheck
-import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
-import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,24 +33,14 @@ class App : Application() {
         super.onCreate()
 
         FirebaseApp.initializeApp(this)
-        val firebaseAppCheck = FirebaseAppCheck.getInstance()
-
-        if (!BuildConfig.DEBUG) {
-            firebaseAppCheck.installAppCheckProviderFactory(
-                PlayIntegrityAppCheckProviderFactory.getInstance()
-            )
-        } else {
-            firebaseAppCheck.installAppCheckProviderFactory(
-                DebugAppCheckProviderFactory.getInstance()
-            )
-        }
+        installAppCheckProviderFactory(FirebaseAppCheck.getInstance())
 
         // Pre-calentar tokens de App Check y Auth en segundo plano al arrancar la app.
         // Así el refresco está listo cuando el usuario pulse "conectar", evitando que
         // la renovación de tokens agote el timeout de la primera conexión.
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             runCatching {
-                firebaseAppCheck.getToken(false).await()
+                FirebaseAppCheck.getInstance().getToken(false).await()
             }
             runCatching {
                 FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()
