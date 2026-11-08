@@ -40,19 +40,6 @@ Todos los comandos se ejecutan desde `TurnoClase/`.
 ./gradlew clean
 ```
 
-### Fastlane (desde `TurnoClase/fastlane/`)
-
-```bash
-# Lanzar emulador interactivo
-fastlane emulador
-
-# Tomar capturas de pantalla
-fastlane capturas
-
-# Subir release a Google Play
-fastlane playstore
-```
-
 ## Estructura del proyecto
 
 ```
@@ -61,17 +48,16 @@ TurnoClase/
 ├── settings.gradle         # Módulos incluidos
 ├── turnoclase/             # Módulo app alumno
 │   ├── build.gradle
-│   └── src/main/kotlin/
+│   └── src/main/java/
 ├── turnoclaseprofesor/     # Módulo app profesor
 │   ├── build.gradle
-│   └── src/main/kotlin/
-├── libs/                   # Librerías locales (.jar)
-└── fastlane/               # Automatización de capturas y despliegue
+│   └── src/main/java/
+└── libs/                   # Repositorio Maven local (artefactos sin usar)
 ```
 
 ## Convenciones
 
-- El código fuente está en `src/main/kotlin/` dentro de cada módulo (no `java/`).
+- El código fuente está en `src/main/java/` dentro de cada módulo (Kotlin dentro del directorio `java/`).
 - Los recursos de Firebase (`google-services.json`) están incluidos en cada módulo.
 - Las dependencias de Firebase se gestionan mediante el BOM (`firebase-bom`).
 - No modificar `local.properties` ni los ficheros de caché de Gradle (`.gradle/`).
