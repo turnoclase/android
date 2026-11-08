@@ -203,6 +203,10 @@ class AulaViewModel(application: Application) : AndroidViewModel(application) {
                 Log.w(TAG, "Primer intento fallido al conectar al aula: ${e.message}. Reintentando en 2,5 s...")
                 try {
                     delay(2_500)
+                    // El primer fallo suele deberse a un token de App Check inválido en
+                    // arranque en frío (Google Play Services recién levantado): forzar su
+                    // renovación para que la lectura de reintento use un token válido.
+                    refrescarTokens()
                     val querySnapshot = withTimeout(10_000) {
                         refMisAulas!!.orderBy("timestamp").get(Source.SERVER).await()
                     }
@@ -542,6 +546,10 @@ class AulaViewModel(application: Application) : AndroidViewModel(application) {
                 Log.w(TAG, "Primer intento fallido al buscar aula: ${e.message}. Reintentando en 2,5 s...")
                 try {
                     delay(2_500)
+                    // Forzar la renovación de tokens (App Check / Auth) antes del
+                    // reintento: si el primer intento falló por un token inválido en
+                    // arranque en frío, repetir la lectura sin renovarlo fallaría igual.
+                    refrescarTokens()
                     val querySnapshot = withTimeout(10_000) {
                         db.collectionGroup("aulas")
                             .whereEqualTo("codigo", codigo.uppercase())

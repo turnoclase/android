@@ -230,8 +230,11 @@ class ConexionViewModel(application: Application) : AndroidViewModel(application
                 Log.w(TAG, "Primer intento fallido al conectar al aula: ${e.message}. Reintentando en 2,5 s...")
                 // Reintento automático silencioso: el SDK puede necesitar unos segundos para
                 // completar el refresco de tokens de App Check / Auth en arranque en frío.
+                // El primer fallo suele deberse a un token de App Check inválido, así que
+                // se fuerza su renovación antes de repetir la lectura.
                 try {
                     delay(2_500)
+                    refrescarTokens()
                     val querySnapshot = withTimeout(10_000) {
                         db.collectionGroup("aulas")
                             .whereEqualTo("codigo", codigo)
