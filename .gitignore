@@ -76,3 +76,7 @@ Temporary Items
 .env
 
 TurnoClase/fastlane/report.xml
+
+TurnoClase/turnoclase/release/mapping.txt
+
+TurnoClase/turnoclaseprofesor/release/mapping.txt
