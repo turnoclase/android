@@ -1,7 +1,9 @@
 <resources>
 
-    <!-- Base application theme - NoActionBar para Compose -->
-    <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+    <!-- Base application theme - Tema del framework (NoActionBar) para Compose.
+         Sin appcompat: la UI la dibuja Compose y este tema solo afecta al
+         pintado de la ventana antes de que Compose tome el control. -->
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
     </style>
 
 </resources>

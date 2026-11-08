@@ -1,0 +1,7 @@
+<resources>
+
+    <!-- Variante oscura del tema base (equivalente a DayNight sin appcompat). -->
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+    </style>
+
+</resources>
