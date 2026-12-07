@@ -1,43 +1,40 @@
 # AGENTS.md — TurnoClase Android
 
-## Descripción del repositorio
-
-Aplicación Android de TurnoClase, sistema de gestión de turnos de preguntas para el aula. Contiene dos módulos de aplicación dentro del proyecto Gradle `TurnoClase/`:
-
-- **`turnoclase`** — App del alumno. Muestra el turno asignado y permite unirse a un aula mediante un código. Package: `com.jaureguialzo.turnoclase`.
-- **`turnoclaseprofesor`** — App del profesor. Gestiona el aula, asigna turnos y llama al backend para generar códigos. Package: `com.jaureguialzo.turnoclaseprofesor`.
+> **Fuente de verdad funcional:** el store `specs` vive en `../specs/` (`openspec store list`).
+> Los specs de este repo son:
+> - `../specs/openspec/specs/autenticacion-anonima/spec.md` (sesión anónima)
+> - `../specs/openspec/specs/modelo-de-datos/spec.md` (esquema de Firestore)
+> - `../specs/openspec/specs/gestion-de-aulas/spec.md` (aula del profesor)
+> - `../specs/openspec/specs/cola-de-turnos/spec.md` (cola de turnos del alumno)
+> - `../specs/openspec/specs/historial-de-aulas/spec.md` (historial del alumno)
+>
+> **La spec manda**: si el código y la spec difieren, primero se corrige la spec (o se crea una
+> tarea de change) y después el código.
 
 ## Stack tecnológico
 
 - **Lenguaje:** Kotlin
 - **UI:** Jetpack Compose + Material 3
 - **Backend:** Firebase (Auth, Firestore, App Check con Play Integrity, Cloud Functions)
-- **Build:** Gradle 9.x, compileSdk 36, minSdk 23, Java 17
+- **Build:** Gradle 9.x, compileSdk 37, minSdk 24, targetSdk 37, Java 17
 - **Despliegue:** Fastlane (lanes `capturas` y `playstore`)
 
 ## Dependencias externas
 
-El fichero `private/android/keystore.properties` (del repositorio `private/`) es necesario para compilar en modo release. Contiene la ruta al keystore y las contraseñas de firma.
+El fichero `private/android/keystore.properties` (del repositorio `private/`) es necesario para compilar en modo
+release. Contiene la ruta al keystore y las contraseñas de firma. **Es solo lectura:** nunca leer ni exponer su
+contenido; referirse a él únicamente por ruta.
 
 ## Comandos habituales
 
-Todos los comandos se ejecutan desde `TurnoClase/`.
+Todos los comandos se ejecutan desde `TurnoClase/`:
 
 ```bash
-# Compilar en debug
-./gradlew assembleDebug
-
-# Compilar en release (requiere keystore del repo private/)
-./gradlew assembleRelease
-
-# Ejecutar tests unitarios
-./gradlew test
-
-# Ejecutar tests de instrumentación (requiere emulador o dispositivo)
-./gradlew connectedAndroidTest
-
-# Limpiar build
-./gradlew clean
+./gradlew assembleDebug      # Compilar en debug
+./gradlew assembleRelease    # Compilar en release (requiere keystore del repo private/)
+./gradlew test               # Tests unitarios
+./gradlew connectedAndroidTest  # Tests de instrumentación (requiere emulador)
+./gradlew clean              # Limpiar build
 ```
 
 ## Estructura del proyecto
@@ -46,39 +43,27 @@ Todos los comandos se ejecutan desde `TurnoClase/`.
 TurnoClase/
 ├── build.gradle            # Configuración raíz (versiones SDK compartidas)
 ├── settings.gradle         # Módulos incluidos
-├── turnoclase/             # Módulo app alumno
-│   ├── build.gradle
-│   └── src/main/java/
-├── turnoclaseprofesor/     # Módulo app profesor
-│   ├── build.gradle
-│   └── src/main/java/
-└── libs/                   # Repositorio Maven local (artefactos sin usar)
+├── turnoclase/             # Módulo app alumno (com.jaureguialzo.turnoclase)
+├── turnoclaseprofesor/     # Módulo app profesor (com.jaureguialzo.turnoclaseprofesor)
+└── libs/                   # Repositorio Maven local
 ```
 
 ## Convenciones
 
-- El código fuente está en `src/main/java/` dentro de cada módulo (Kotlin dentro del directorio `java/`).
-- Los recursos de Firebase (`google-services.json`) están incluidos en cada módulo.
+- El código fuente está en `src/main/java/` de cada módulo (Kotlin).
+- Los recursos de Firebase (`google-services.json`) están incluidos en cada módulo; no regenerarlos sin motivo.
 - Las dependencias de Firebase se gestionan mediante el BOM (`firebase-bom`).
 - No modificar `local.properties` ni los ficheros de caché de Gradle (`.gradle/`).
 
 ## Commits
 
-Al completar cualquier característica o cambio, crear un commit con:
-
-- **Mensaje en español**, en imperativo y conciso (p.ej. `Añadir soporte para notificaciones push`).
-- Un commit por característica o cambio cohesionado; no agrupar cambios no relacionados.
-- No incluir ficheros de caché, build artifacts ni ficheros generados (`.gradle/`, `build/`, `local.properties`).
-- **Antes de hacer el commit**, verificar que el proyecto compila sin errores:
-
-  ```bash
-  cd TurnoClase && ./gradlew assembleDebug
-  ```
+- Mensaje en español, en imperativo y conciso.
+- Un commit por característica o cambio cohesionado.
+- No incluir ficheros de caché, build artifacts ni ficheros generados.
+- **Antes de hacer el commit**, verificar que el proyecto compila (`./gradlew assembleDebug`).
 
 ## Consideraciones para agentes
 
-- El repo `private/` es un repositorio separado que debe estar disponible en `../../private/` relativo a `TurnoClase/` para que el firmado release funcione.
+- El repo `private/` es independiente y está en `../../private/` relativo a `TurnoClase/`; referenciarlo solo por ruta.
 - No incluir nunca claves, keystores ni credenciales en el código fuente.
-- Los `google-services.json` ya están incluidos y no deben regenerarse sin motivo.
-- Al añadir dependencias, usar el BOM de Firebase y el BOM de Compose en lugar de versiones individuales.
-- La versión del SDK se define en el `build.gradle` raíz (`ext.compileSdkVersion`, etc.) y se referencia desde los módulos.
+- Al modificar código que implementa un spec de este repo, sincronizar la spec y el código en el mismo commit.
