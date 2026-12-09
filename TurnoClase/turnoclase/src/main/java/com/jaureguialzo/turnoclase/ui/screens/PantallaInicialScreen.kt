@@ -52,12 +52,14 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jaureguialzo.turnoclase.R
+import com.jaureguialzo.turnoclase.ui.components.HistoricoPanel
 import com.jaureguialzo.turnoclase.ui.components.BotonCircularIcono
+import com.jaureguialzo.turnoclase.ui.components.modoPantallaDividida
 import com.jaureguialzo.turnoclase.ui.components.posEnBorde
+import com.jaureguialzo.turnoclase.ui.components.recordarGeometricoCirculo
 import com.jaureguialzo.turnoclase.ui.theme.Azul
 import com.jaureguialzo.turnoclase.ui.theme.Gris
 import com.jaureguialzo.turnoclase.viewmodel.ConexionViewModel
-import kotlin.math.min
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -73,7 +75,10 @@ fun PantallaInicialScreen(
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
     var mostrarHistorico by remember { mutableStateOf(false) }
 
-    if (mostrarHistorico) {
+    // Modo dividido: círculo en la mitad derecha + panel izquierdo
+    val modoDividido = modoPantallaDividida()
+
+    if (mostrarHistorico && !modoDividido) {
         ModalBottomSheet(
             onDismissRequest = { mostrarHistorico = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -82,7 +87,6 @@ fun PantallaInicialScreen(
                 historico = vm.historicoAulas,
                 onSeleccionar = { aula ->
                     vm.codigoAula = aula.codigo
-                    mostrarHistorico = false
                 },
                 onEtiquetarActualizar = { id, etiqueta ->
                     vm.actualizarEtiquetaHistorico(
@@ -103,13 +107,43 @@ fun PantallaInicialScreen(
         if (containerSize.width > 0) {
             val w = containerSize.width
             val h = containerSize.height
-            val tamanyoCirculoPx = min(w, h) * 0.70f
-            val tamanyoBotonPx = with(density) { 72.dp.toPx() }
-            val centroXPx = w / 2f + with(density) { 8.dp.toPx() }
-            val centroYPx = h / 2f - with(density) { 12.dp.toPx() }
-            val radioPx = tamanyoCirculoPx / 2f
-            val tamanyoCirculoDp = with(density) { tamanyoCirculoPx.toDp() }
-            val tamanyoBotonDp = 72.dp
+
+            // Pane del círculo: mitad derecha en modo dividido, toda la pantalla en pantalla completa
+            val mitad = w / 2
+            val paneOriginX = if (modoDividido) mitad else 0
+            val paneWidth = if (modoDividido) mitad else w
+            val paneHeight = h
+
+            val layout = recordarGeometricoCirculo(paneWidth, paneHeight)
+
+            val centroXPx = paneOriginX + layout.centroXPx
+            val centroYPx = layout.centroYPx
+            val radioPx = layout.radioPx
+            val tamanyoCirculoDp = layout.tamanyoCirculoDp
+            val tamanyoBotonDp = layout.tamanyoBotonDp
+            val botonMitad = layout.botonMitadPx
+
+            // Panel izquierdo (modo dividido): histórico de aulas
+            if (modoDividido) {
+                HistoricoPanel(
+                    historico = vm.historicoAulas,
+                    onSeleccionar = { aula ->
+                        vm.codigoAula = aula.codigo
+                    },
+                    onEtiquetarActualizar = { id, etiqueta ->
+                        vm.actualizarEtiquetaHistorico(id, etiqueta)
+                    },
+                    onEliminar = { id -> vm.eliminarDeHistorico(id) },
+                    modifier = Modifier.size(mitad.dp, h.dp)
+                )
+                // Divisor centrado en la bisagra
+                Box(
+                    modifier = Modifier
+                        .size(1.dp, h.dp)
+                        .absoluteOffset { IntOffset(mitad, 0) }
+                        .background(Color.Gray.copy(alpha = 0.25f))
+                )
+            }
 
             // Círculo gris principal
             Box(
@@ -184,7 +218,7 @@ fun PantallaInicialScreen(
                                     innerTextField()
                                 }
                             })
-                        if (vm.historicoAulas.isNotEmpty()) {
+                        if (!modoDividido && vm.historicoAulas.isNotEmpty()) {
                             IconButton(
                                 onClick = { focusManager.clearFocus(); mostrarHistorico = true },
                                 modifier = Modifier
@@ -252,7 +286,6 @@ fun PantallaInicialScreen(
 
             // Botón siguiente (azul, 150°)
             val (bx150, by150) = posEnBorde(150.0, centroXPx, centroYPx, radioPx)
-            val botonMitad = (tamanyoBotonPx / 2).roundToInt()
             BotonCircularIcono(
                 painter = painterResource(R.drawable.boton_siguiente),
                 colorFondo = Azul,

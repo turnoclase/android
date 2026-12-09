@@ -22,7 +22,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -34,20 +33,24 @@ import com.jaureguialzo.turnoclase.R
 import com.jaureguialzo.turnoclase.ui.components.AnimacionPuntos
 import com.jaureguialzo.turnoclase.ui.components.BotonCircular
 import com.jaureguialzo.turnoclase.ui.components.BotonCircularIcono
+import com.jaureguialzo.turnoclase.ui.components.HistoricoPanel
+import com.jaureguialzo.turnoclase.ui.components.modoPantallaDividida
 import com.jaureguialzo.turnoclase.ui.components.posEnBorde
+import com.jaureguialzo.turnoclase.ui.components.recordarGeometricoCirculo
 import com.jaureguialzo.turnoclase.ui.theme.Amarillo
 import com.jaureguialzo.turnoclase.ui.theme.Azul
 import com.jaureguialzo.turnoclase.ui.theme.Gris
 import com.jaureguialzo.turnoclase.ui.theme.Rojo
 import com.jaureguialzo.turnoclase.viewmodel.ConexionViewModel
 import com.jaureguialzo.turnoclase.viewmodel.EstadoTurno
-import kotlin.math.min
 import kotlin.math.roundToInt
 
 @Composable
 fun TurnoScreen(vm: ConexionViewModel) {
-    val density = LocalDensity.current
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
+
+    // Modo dividido: círculo en la mitad derecha + panel izquierdo
+    val modoDividido = modoPantallaDividida()
 
     Box(
         modifier = Modifier
@@ -58,14 +61,43 @@ fun TurnoScreen(vm: ConexionViewModel) {
         if (containerSize.width > 0) {
             val w = containerSize.width
             val h = containerSize.height
-            val tamanyoCirculoPx = min(w, h) * 0.70f
-            val tamanyoBotonPx = with(density) { 72.dp.toPx() }
-            val centroXPx = w / 2f + with(density) { 8.dp.toPx() }
-            val centroYPx = h / 2f - with(density) { 12.dp.toPx() }
-            val radioPx = tamanyoCirculoPx / 2f
-            val tamanyoCirculoDp = with(density) { tamanyoCirculoPx.toDp() }
-            val tamanyoBotonDp = 72.dp
-            val botonMitad = (tamanyoBotonPx / 2).roundToInt()
+
+            // Pane del círculo: mitad derecha en modo dividido, toda la pantalla en pantalla completa
+            val mitad = w / 2
+            val paneOriginX = if (modoDividido) mitad else 0
+            val paneWidth = if (modoDividido) mitad else w
+            val paneHeight = h
+
+            val layout = recordarGeometricoCirculo(paneWidth, paneHeight)
+
+            val centroXPx = paneOriginX + layout.centroXPx
+            val centroYPx = layout.centroYPx
+            val radioPx = layout.radioPx
+            val tamanyoCirculoDp = layout.tamanyoCirculoDp
+            val tamanyoBotonDp = layout.tamanyoBotonDp
+            val botonMitad = layout.botonMitadPx
+
+            // Panel izquierdo (modo dividido): histórico de aulas
+            if (modoDividido) {
+                HistoricoPanel(
+                    historico = vm.historicoAulas,
+                    onSeleccionar = { aula ->
+                        vm.cambiarDeAula(aula.codigo)
+                    },
+                    onEtiquetarActualizar = { id, etiqueta ->
+                        vm.actualizarEtiquetaHistorico(id, etiqueta)
+                    },
+                    onEliminar = { id -> vm.eliminarDeHistorico(id) },
+                    modifier = Modifier.size(mitad.dp, h.dp)
+                )
+                // Divisor centrado en la bisagra
+                Box(
+                    modifier = Modifier
+                        .size(1.dp, h.dp)
+                        .absoluteOffset { IntOffset(mitad, 0) }
+                        .background(Color.Gray.copy(alpha = 0.25f))
+                )
+            }
 
             // Círculo gris principal
             Box(

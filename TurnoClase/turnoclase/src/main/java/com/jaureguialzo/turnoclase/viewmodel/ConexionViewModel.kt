@@ -529,6 +529,74 @@ class ConexionViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    // MARK: - Cambio rápido de aula
+
+    /// Cambia al aula indicada en el panel histórico: cierra la conexión actual
+    /// (eliminando la posición del aula anterior) y solicita turno en el aula nuevo.
+    /// Permanece en la pantalla de turno, sin volver a la pantalla inicial.
+    fun cambiarDeAula(codigo: String) {
+        val codigoNuevo = codigo.uppercase()
+        if (codigoNuevo == codigoAulaActual) return
+
+        Log.d(TAG, "Cambiando de aula: $codigoAulaActual -> $codigoNuevo")
+        desconectarListeners()
+        eliminarPosicionActual()
+
+        // Estado interno para el aula nuevo (mismo flujo que actualizar())
+        pedirTurno = true
+        atendido = false
+        encolando = false
+        ultimaPeticion = null
+        errorRed = false
+        mostrarError = false
+        estadoTurno = EstadoTurno.EnCola(0)
+        codigoAulaActual = codigoNuevo
+        codigoAula = codigoNuevo
+        prefs.edit().putString("codigoAula", codigoNuevo).apply()
+        reiniciarCronometro()
+
+        iniciarCarga()
+
+        viewModelScope.launch {
+            try {
+                // Timeout más holgado en arranque en frío: App Check + Auth pueden necesitar
+                // renovar tokens de red simultáneamente tras días de inactividad.
+                val result = withTimeout(20_000) {
+                    mAuth.signInAnonymously().await()
+                }
+                // Asegurar que el token de App Check y de Auth estén frescos antes de
+                // encolar en el aula nuevo.
+                refrescarTokens()
+                uid = result.user?.uid
+                Log.d(TAG, "Registrado como usuario con UID: $uid")
+                actualizarAlumno(nombreEfectivo)
+                encolarAlumno(codigoNuevo)
+            } catch (e: Exception) {
+                Log.e(TAG, "Error al cambiar de aula: ${e.message}")
+                errorRed = true
+                estadoTurno = EstadoTurno.Error(
+                    getApplication<Application>().getString(R.string.MENSAJE_ERROR_RED)
+                )
+                mostrarError = true
+                terminarCarga()
+            }
+        }
+    }
+
+    /// Elimina la posición en el aula actual (best-effort, en segundo plano).
+    private fun eliminarPosicionActual() {
+        val posRef = refPosicion ?: return
+        viewModelScope.launch {
+            try {
+                withTimeout(5_000) {
+                    posRef.delete().await()
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error al borrar de la cola: ${e.message}")
+            }
+        }
+    }
+
     private fun abandonarCola() {
         mostrandoTurno = false
         val posRef = refPosicion ?: return
