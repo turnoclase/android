@@ -40,4 +40,6 @@
     <string name="cola_vaciar_dialogo_titulo">Vaciar cola</string>
     <string name="cola_vaciar_dialogo_mensaje">Esta acción eliminará a todos los alumnos de la cola de espera.</string>
     <string name="cola_vaciar_confirmar">Vaciar</string>
+    <string name="editar">Editar</string>
+    <string name="listo">Hecho</string>
 </resources>

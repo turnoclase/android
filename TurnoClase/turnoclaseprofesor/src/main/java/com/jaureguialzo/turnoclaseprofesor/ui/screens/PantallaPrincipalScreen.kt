@@ -43,13 +43,15 @@ import com.jaureguialzo.turnoclaseprofesor.R
 import com.jaureguialzo.turnoclaseprofesor.ui.components.AnimacionPuntos
 import com.jaureguialzo.turnoclaseprofesor.ui.components.BotonCircular
 import com.jaureguialzo.turnoclaseprofesor.ui.components.BotonCircularIcono
+import com.jaureguialzo.turnoclaseprofesor.ui.components.ColaPanel
+import com.jaureguialzo.turnoclaseprofesor.ui.components.modoPantallaDividida
 import com.jaureguialzo.turnoclaseprofesor.ui.components.posEnBorde
+import com.jaureguialzo.turnoclaseprofesor.ui.components.recordarGeometricoCirculo
 import com.jaureguialzo.turnoclaseprofesor.ui.theme.Amarillo
 import com.jaureguialzo.turnoclaseprofesor.ui.theme.Azul
 import com.jaureguialzo.turnoclaseprofesor.ui.theme.Gris
 import com.jaureguialzo.turnoclaseprofesor.ui.theme.Rojo
 import com.jaureguialzo.turnoclaseprofesor.viewmodel.AulaViewModel
-import kotlin.math.min
 import kotlin.math.roundToInt
 
 @Composable
@@ -62,6 +64,12 @@ fun PantallaPrincipalScreen(
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
     var swipeAcumulado by remember { mutableFloatStateOf(0f) }
 
+    // Modo dividido: círculo en la mitad derecha + panel izquierdo
+    val modoDividido = modoPantallaDividida()
+
+    // En modo dividido la cola ya se ve en el panel izquierdo (sin bottom sheet)
+    val onMostrarColaReal = if (modoDividido) ({}) else onMostrarCola
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -71,14 +79,36 @@ fun PantallaPrincipalScreen(
         if (containerSize.width > 0) {
             val w = containerSize.width
             val h = containerSize.height
-            val tamanyoCirculoPx = min(w, h) * 0.70f
-            val tamanyoBotonPx = with(density) { 72.dp.toPx() }
-            val centroXPx = w / 2f + with(density) { 8.dp.toPx() }
-            val centroYPx = h / 2f - with(density) { 12.dp.toPx() }
-            val radioPx = tamanyoCirculoPx / 2f
-            val tamanyoCirculoDp = with(density) { tamanyoCirculoPx.toDp() }
-            val tamanyoBotonDp = 72.dp
-            val botonMitad = (tamanyoBotonPx / 2).roundToInt()
+
+            // Pane del círculo: mitad derecha en modo dividido, toda la pantalla en pantalla completa
+            val mitad = w / 2
+            val paneOriginX = if (modoDividido) mitad else 0
+            val paneWidth = if (modoDividido) mitad else w
+            val paneHeight = h
+
+            val layout = recordarGeometricoCirculo(paneWidth, paneHeight)
+
+            val centroXPx = paneOriginX + layout.centroXPx
+            val centroYPx = layout.centroYPx
+            val radioPx = layout.radioPx
+            val tamanyoCirculoDp = layout.tamanyoCirculoDp
+            val tamanyoBotonDp = layout.tamanyoBotonDp
+            val botonMitad = layout.botonMitadPx
+
+            // Panel izquierdo (modo dividido): cola de espera
+            if (modoDividido) {
+                ColaPanel(
+                    vm = vm,
+                    modifier = Modifier.size(mitad.dp, h.dp)
+                )
+                // Divisor centrado en la bisagra
+                Box(
+                    modifier = Modifier
+                        .size(1.dp, h.dp)
+                        .absoluteOffset { IntOffset(mitad, 0) }
+                        .background(Color.Gray.copy(alpha = 0.25f))
+                )
+            }
 
             // Círculo amarillo principal con gesto de swipe
             Box(
@@ -168,7 +198,7 @@ fun PantallaPrincipalScreen(
                         by30 - botonMitad
                     )
                 },
-                onClick = { vm.feedbackTactilLigero(); onMostrarCola() }
+                onClick = { vm.feedbackTactilLigero(); onMostrarColaReal() }
             )
 
             // Botón siguiente/recargar (azul, 150°)

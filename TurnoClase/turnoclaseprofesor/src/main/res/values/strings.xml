@@ -49,4 +49,6 @@
     <string name="cola_vaciar_dialogo_titulo">Clear queue</string>
     <string name="cola_vaciar_dialogo_mensaje">This action will remove all students from the waiting queue.</string>
     <string name="cola_vaciar_confirmar">Clear</string>
+    <string name="editar">Edit</string>
+    <string name="listo">Done</string>
 </resources>

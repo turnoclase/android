@@ -40,4 +40,6 @@
     <string name="cola_vaciar_dialogo_titulo">Lerroa hustu</string>
     <string name="cola_vaciar_dialogo_mensaje">Akzio honek itxaroteko lerroko ikasle guztiak ezabatuko ditu.</string>
     <string name="cola_vaciar_confirmar">Hustu</string>
+    <string name="editar">Editatu</string>
+    <string name="listo">Eginda</string>
 </resources>
