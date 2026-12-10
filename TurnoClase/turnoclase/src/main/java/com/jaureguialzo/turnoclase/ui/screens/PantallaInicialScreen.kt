@@ -6,13 +6,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -35,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
@@ -48,7 +48,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jaureguialzo.turnoclase.R
@@ -72,7 +71,6 @@ fun PantallaInicialScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     val nombreFocusRequester = remember { FocusRequester() }
 
-    var containerSize by remember { mutableStateOf(IntSize.Zero) }
     var mostrarHistorico by remember { mutableStateOf(false) }
 
     // Modo dividido: círculo en la mitad derecha + panel izquierdo
@@ -101,108 +99,180 @@ fun PantallaInicialScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .imePadding()
             .background(MaterialTheme.colorScheme.background)
-            .onSizeChanged { containerSize = it }) {
-        if (containerSize.width > 0) {
-            val w = containerSize.width
-            val h = containerSize.height
+    ) {
+        // Área segura: contenido no invade las barras del sistema ni el recorte de pantalla
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+        ) {
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxSize()
+            ) {
 
-            // Pane del círculo: mitad derecha en modo dividido, toda la pantalla en pantalla completa
-            val mitad = w / 2
-            val paneOriginX = if (modoDividido) mitad else 0
-            val paneWidth = if (modoDividido) mitad else w
-            val paneHeight = h
+                // Ancho y alto del área segura (todo el contenido se dibuja dentro)
+                val w = constraints.maxWidth
+                val h = constraints.maxHeight
 
-            // Tamaños del panel en dp (mitad y h están en píxeles)
-            val mitadDp = with(density) { mitad.toDp() }
-            val hDp = with(density) { h.toDp() }
+                // Pane del círculo: mitad derecha en modo dividido, toda la pantalla en pantalla completa
+                val mitad = w / 2
+                val paneOriginX = if (modoDividido) mitad else 0
+                val paneWidth = if (modoDividido) mitad else w
+                val paneHeight = h
 
-            val layout = recordarGeometricoCirculo(paneWidth, paneHeight)
+                // Tamaños del panel en dp (mitad y h están en píxeles)
+                val mitadDp = with(density) { mitad.toDp() }
+                val hDp = with(density) { h.toDp() }
 
-            val centroXPx = paneOriginX + layout.centroXPx
-            val centroYPx = layout.centroYPx
-            val radioPx = layout.radioPx
-            val tamanyoCirculoDp = layout.tamanyoCirculoDp
-            val tamanyoBotonDp = layout.tamanyoBotonDp
-            val botonMitad = layout.botonMitadPx
+                val layout = recordarGeometricoCirculo(paneWidth, paneHeight)
 
-            // Panel izquierdo (modo dividido): histórico de aulas
-            if (modoDividido) {
-                HistoricoPanel(
-                    historico = vm.historicoAulas,
-                    onSeleccionar = { aula ->
-                        vm.codigoAula = aula.codigo
-                    },
-                    onEtiquetarActualizar = { id, etiqueta ->
-                        vm.actualizarEtiquetaHistorico(id, etiqueta)
-                    },
-                    onEliminar = { id -> vm.eliminarDeHistorico(id) },
-                    modifier = Modifier.size(mitadDp, hDp)
-                )
-                // Divisor centrado en la bisagra
+                val centroXPx = paneOriginX + layout.centroXPx
+                val centroYPx = layout.centroYPx
+                val radioPx = layout.radioPx
+                val tamanyoCirculoDp = layout.tamanyoCirculoDp
+                val tamanyoBotonDp = layout.tamanyoBotonDp
+                val botonMitad = layout.botonMitadPx
+
+                // Panel izquierdo (modo dividido): histórico de aulas
+                if (modoDividido) {
+                    HistoricoPanel(
+                        historico = vm.historicoAulas,
+                        onSeleccionar = { aula ->
+                            vm.codigoAula = aula.codigo
+                        },
+                        onEtiquetarActualizar = { id, etiqueta ->
+                            vm.actualizarEtiquetaHistorico(id, etiqueta)
+                        },
+                        onEliminar = { id -> vm.eliminarDeHistorico(id) },
+                        modifier = Modifier.size(mitadDp, hDp)
+                    )
+                    // Divisor centrado en la bisagra
+                    Box(
+                        modifier = Modifier
+                            .size(1.dp, hDp)
+                            .absoluteOffset { IntOffset(mitad, 0) }
+                            .background(Color.Gray.copy(alpha = 0.25f))
+                    )
+                }
+
+                // Círculo gris principal
                 Box(
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(1.dp, hDp)
-                        .absoluteOffset { IntOffset(mitad, 0) }
-                        .background(Color.Gray.copy(alpha = 0.25f))
-                )
-            }
-
-            // Círculo gris principal
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(tamanyoCirculoDp)
-                    .absoluteOffset {
-                        IntOffset(
-                            (centroXPx - radioPx).roundToInt(), (centroYPx - radioPx).roundToInt()
-                        )
-                    }
-                    .clip(CircleShape)
-                    .background(Gris)) {
-                // Símbolo persona de fondo (tenue)
-                Icon(
-                    painter = painterResource(R.drawable.persona),
-                    contentDescription = null,
-                    tint = Color.Black.copy(alpha = 0.025f),
-                    modifier = Modifier.size(tamanyoCirculoDp * 0.60f)
-                )
-
-                // Campos de texto en el centro
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .padding(horizontal = 20.dp)
-                        .widthIn(max = tamanyoCirculoDp - 56.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.etiqueta_aula).uppercase(),
-                        fontSize = 16.sp,
-                        letterSpacing = 1.sp,
-                        color = Color.Black
+                        .size(tamanyoCirculoDp)
+                        .absoluteOffset {
+                            IntOffset(
+                                (centroXPx - radioPx).roundToInt(), (centroYPx - radioPx).roundToInt()
+                            )
+                        }
+                        .clip(CircleShape)
+                        .background(Gris)) {
+                    // Símbolo persona de fondo (tenue)
+                    Icon(
+                        painter = painterResource(R.drawable.persona),
+                        contentDescription = null,
+                        tint = Color.Black.copy(alpha = 0.025f),
+                        modifier = Modifier.size(tamanyoCirculoDp * 0.60f)
                     )
 
-                    Box {
+                    // Campos de texto en el centro
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .padding(horizontal = 20.dp)
+                            .widthIn(max = tamanyoCirculoDp - 56.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.etiqueta_aula).uppercase(),
+                            fontSize = 16.sp,
+                            letterSpacing = 1.sp,
+                            color = Color.Black
+                        )
+
+                        Box {
+                            BasicTextField(
+                                value = vm.codigoAula,
+                                onValueChange = { vm.codigoAula = it.uppercase().take(5) },
+                                singleLine = true,
+                                textStyle = LocalTextStyle.current.copy(
+                                    fontSize = 20.sp, textAlign = TextAlign.Center, color = Color.Black
+                                ),
+                                keyboardOptions = KeyboardOptions(
+                                    capitalization = KeyboardCapitalization.Characters,
+                                    keyboardType = KeyboardType.Ascii,
+                                    imeAction = ImeAction.Next,
+                                    autoCorrect = false
+                                ),
+                                keyboardActions = KeyboardActions(onNext = { nombreFocusRequester.requestFocus() }),
+                                modifier = Modifier
+                                    .height(36.dp)
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(50))
+                                    .background(colorRelleno),
+                                decorationBox = { innerTextField ->
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(horizontal = 12.dp)
+                                    ) {
+                                        if (vm.codigoAula.isEmpty()) {
+                                            Text(
+                                                "BE131",
+                                                color = Color.Gray.copy(0.8f),
+                                                modifier = Modifier.fillMaxWidth(),
+                                                textAlign = TextAlign.Center,
+                                                fontSize = 20.sp
+                                            )
+                                        }
+                                        innerTextField()
+                                    }
+                                })
+                            if (!modoDividido && vm.historicoAulas.isNotEmpty()) {
+                                IconButton(
+                                    onClick = { focusManager.clearFocus(); mostrarHistorico = true },
+                                    modifier = Modifier
+                                        .align(Alignment.CenterEnd)
+                                        .padding(end = 4.dp)
+                                        .size(36.dp)
+                                ) {
+                                    Icon(painterResource(R.drawable.filtro), null, tint = Color.Gray.copy(0.7f))
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.height(12.dp))
+
+                        Text(
+                            text = stringResource(R.string.etiqueta_nombre_usuario).uppercase(),
+                            fontSize = 16.sp,
+                            letterSpacing = 1.sp,
+                            color = Color.Black
+                        )
+
                         BasicTextField(
-                            value = vm.codigoAula,
-                            onValueChange = { vm.codigoAula = it.uppercase().take(5) },
+                            value = vm.nombreUsuario,
+                            onValueChange = { vm.nombreUsuario = it.take(15) },
                             singleLine = true,
                             textStyle = LocalTextStyle.current.copy(
                                 fontSize = 20.sp, textAlign = TextAlign.Center, color = Color.Black
                             ),
                             keyboardOptions = KeyboardOptions(
-                                capitalization = KeyboardCapitalization.Characters,
-                                keyboardType = KeyboardType.Ascii,
-                                imeAction = ImeAction.Next,
+                                capitalization = KeyboardCapitalization.Words,
+                                imeAction = ImeAction.Go,
                                 autoCorrect = false
                             ),
-                            keyboardActions = KeyboardActions(onNext = { nombreFocusRequester.requestFocus() }),
+                            keyboardActions = KeyboardActions(onGo = {
+                                keyboardController?.hide()
+                                if (vm.puedeConectar) vm.conectar()
+                            }),
                             modifier = Modifier
                                 .height(36.dp)
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(50))
-                                .background(colorRelleno),
+                                .background(colorRelleno)
+                                .focusRequester(nombreFocusRequester),
                             decorationBox = { innerTextField ->
                                 Box(
                                     contentAlignment = Alignment.Center,
@@ -210,9 +280,9 @@ fun PantallaInicialScreen(
                                         .fillMaxSize()
                                         .padding(horizontal = 12.dp)
                                 ) {
-                                    if (vm.codigoAula.isEmpty()) {
+                                    if (vm.nombreUsuario.isEmpty()) {
                                         Text(
-                                            "BE131",
+                                            vm.placeholder,
                                             color = Color.Gray.copy(0.8f),
                                             modifier = Modifier.fillMaxWidth(),
                                             textAlign = TextAlign.Center,
@@ -222,88 +292,26 @@ fun PantallaInicialScreen(
                                     innerTextField()
                                 }
                             })
-                        if (!modoDividido && vm.historicoAulas.isNotEmpty()) {
-                            IconButton(
-                                onClick = { focusManager.clearFocus(); mostrarHistorico = true },
-                                modifier = Modifier
-                                    .align(Alignment.CenterEnd)
-                                    .padding(end = 4.dp)
-                                    .size(36.dp)
-                            ) {
-                                Icon(painterResource(R.drawable.filtro), null, tint = Color.Gray.copy(0.7f))
-                            }
-                        }
                     }
-
-                    Spacer(Modifier.height(12.dp))
-
-                    Text(
-                        text = stringResource(R.string.etiqueta_nombre_usuario).uppercase(),
-                        fontSize = 16.sp,
-                        letterSpacing = 1.sp,
-                        color = Color.Black
-                    )
-
-                    BasicTextField(
-                        value = vm.nombreUsuario,
-                        onValueChange = { vm.nombreUsuario = it.take(15) },
-                        singleLine = true,
-                        textStyle = LocalTextStyle.current.copy(
-                            fontSize = 20.sp, textAlign = TextAlign.Center, color = Color.Black
-                        ),
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Words,
-                            imeAction = ImeAction.Go,
-                            autoCorrect = false
-                        ),
-                        keyboardActions = KeyboardActions(onGo = {
-                            keyboardController?.hide()
-                            if (vm.puedeConectar) vm.conectar()
-                        }),
-                        modifier = Modifier
-                            .height(36.dp)
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(50))
-                            .background(colorRelleno)
-                            .focusRequester(nombreFocusRequester),
-                        decorationBox = { innerTextField ->
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(horizontal = 12.dp)
-                            ) {
-                                if (vm.nombreUsuario.isEmpty()) {
-                                    Text(
-                                        vm.placeholder,
-                                        color = Color.Gray.copy(0.8f),
-                                        modifier = Modifier.fillMaxWidth(),
-                                        textAlign = TextAlign.Center,
-                                        fontSize = 20.sp
-                                    )
-                                }
-                                innerTextField()
-                            }
-                        })
                 }
-            }
 
-            // Botón siguiente (azul, 150°)
-            val (bx150, by150) = posEnBorde(150.0, centroXPx, centroYPx, radioPx)
-            BotonCircularIcono(
-                painter = painterResource(R.drawable.boton_siguiente),
-                colorFondo = Azul,
-                colorIcono = Color.White,
-                tamanyo = tamanyoBotonDp,
-                tamanyoIcono = 72.dp,
-                enabled = vm.puedeConectar,
-                modifier = Modifier.absoluteOffset {
-                    IntOffset(
-                        bx150 - botonMitad,
-                        by150 - botonMitad
-                    )
-                },
-                onClick = { focusManager.clearFocus(); vm.conectar() })
+                // Botón siguiente (azul, 150°)
+                val (bx150, by150) = posEnBorde(150.0, centroXPx, centroYPx, radioPx)
+                BotonCircularIcono(
+                    painter = painterResource(R.drawable.boton_siguiente),
+                    colorFondo = Azul,
+                    colorIcono = Color.White,
+                    tamanyo = tamanyoBotonDp,
+                    tamanyoIcono = 72.dp,
+                    enabled = vm.puedeConectar,
+                    modifier = Modifier.absoluteOffset {
+                        IntOffset(
+                            bx150 - botonMitad,
+                            by150 - botonMitad
+                        )
+                    },
+                    onClick = { focusManager.clearFocus(); vm.conectar() })
+            }
         }
     }
 }

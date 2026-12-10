@@ -2,8 +2,11 @@
 
     <!-- Base application theme - Tema del framework (NoActionBar) para Compose.
          Sin appcompat: la UI la dibuja Compose y este tema solo afecta al
-         pintado de la ventana antes de que Compose tome el control. -->
+         pintado de la ventana antes de que Compose tome el control.
+         windowBackground fijo en blanco para que el área tras las barras del
+         sistema (extremo a extremo) coincida con el fondo de la app. -->
     <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
     </style>
 
 </resources>
