@@ -20,8 +20,8 @@ android {
         applicationId "com.jaureguialzo.turnoclaseprofesor"
         minSdk = rootProject.ext.minSdkVersion
         targetSdk = rootProject.ext.targetSdkVersion
-        versionCode 77
-        versionName "4.0.8"
+        versionCode 78
+        versionName "4.1.0"
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     signingConfigs {
