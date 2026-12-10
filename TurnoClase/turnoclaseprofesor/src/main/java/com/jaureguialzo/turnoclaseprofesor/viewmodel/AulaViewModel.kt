@@ -69,6 +69,9 @@ class AulaViewModel(application: Application) : AndroidViewModel(application) {
     private var avanzandoCola = false
     private var nombreAlumnoJob: kotlinx.coroutines.Job? = null
     private var listaAlumnosJob: kotlinx.coroutines.Job? = null
+    // Guard para que iniciar() solo se ejecute una vez por vida del ViewModel
+    // (la rotación de la pantalla recrea la actividad pero no el ViewModel).
+    private var iniciado = false
 
     private val prefs = application.getSharedPreferences("MisPreferencias", Context.MODE_PRIVATE)
 
@@ -118,6 +121,9 @@ class AulaViewModel(application: Application) : AndroidViewModel(application) {
     // MARK: - Inicialización
 
     fun iniciar() {
+        if (iniciado) return
+        iniciado = true
+
         val request = NetworkRequest.Builder()
              .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
              .build()
