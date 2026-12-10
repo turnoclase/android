@@ -114,6 +114,10 @@ fun PantallaInicialScreen(
             val paneWidth = if (modoDividido) mitad else w
             val paneHeight = h
 
+            // Tamaños del panel en dp (mitad y h están en píxeles)
+            val mitadDp = with(density) { mitad.toDp() }
+            val hDp = with(density) { h.toDp() }
+
             val layout = recordarGeometricoCirculo(paneWidth, paneHeight)
 
             val centroXPx = paneOriginX + layout.centroXPx
@@ -134,12 +138,12 @@ fun PantallaInicialScreen(
                         vm.actualizarEtiquetaHistorico(id, etiqueta)
                     },
                     onEliminar = { id -> vm.eliminarDeHistorico(id) },
-                    modifier = Modifier.size(mitad.dp, h.dp)
+                    modifier = Modifier.size(mitadDp, hDp)
                 )
                 // Divisor centrado en la bisagra
                 Box(
                     modifier = Modifier
-                        .size(1.dp, h.dp)
+                        .size(1.dp, hDp)
                         .absoluteOffset { IntOffset(mitad, 0) }
                         .background(Color.Gray.copy(alpha = 0.25f))
                 )
