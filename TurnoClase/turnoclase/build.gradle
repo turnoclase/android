@@ -6,7 +6,6 @@ buildscript {
 }
 
 apply plugin: 'com.android.application'
-apply plugin: 'kotlin-android'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
 // REF: Firmado automáticamente: https://stackoverflow.com/a/43230396/5136913
