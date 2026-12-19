@@ -21,38 +21,57 @@ data class GeometricoCirculo(
 )
 
 /**
- * Calcula la geometría del círculo para un pane dado en píxeles.
- * Réplica de LayoutCirculo.calcular(pantalla:sizePane:) de iOS.
+ * Cálculo puro de la geometría del círculo (sin dependencia de Compose ni de Density).
+ *
+ * @param paneWidthPx Ancho del pane en píxeles.
+ * @param paneHeightPx Alto del pane en píxeles.
+ * @param densidad px por dp (e.g. 2.0 para densidad mdpi).
+ * @param offsetOpticoDp Desplazamiento óptico en dp (x, y). Si es null se deriva de la
+ *   orientación (vertical: (8, -30); horizontal: (8, -20)).
  */
-@Composable
-fun recordarGeometricoCirculo(paneWidthPx: Int, paneHeightPx: Int): GeometricoCirculo {
-    val density = LocalDensity.current
-    val w = paneWidthPx
-    val h = paneHeightPx
+fun calcularGeometricoCirculo(
+    paneWidthPx: Int,
+    paneHeightPx: Int,
+    densidad: Float,
+    offsetOpticoDp: Pair<Float, Float>? = null
+): GeometricoCirculo {
+    val w = paneWidthPx.toFloat()
+    val h = paneHeightPx.toFloat()
 
     val dimMinPx = minOf(w, h)
-    val tamanoMaximoPx = dimMinPx - with(density) { 80.dp.toPx() }
+    val tamanoMaximoPx = dimMinPx - 80f * densidad
     val tamanoPx = maxOf(0f, minOf(dimMinPx * 0.70f, tamanoMaximoPx))
     val radioPx = tamanoPx / 2f
 
     // Desplazamiento óptico vertical u horizontal (el círculo domina la parte inferior)
     val esVertical = h > w
-    val offsetXPx = with(density) { 8.dp.toPx() }
-    val offsetYPx = with(density) { if (esVertical) (-30).dp.toPx() else (-20).dp.toPx() }
+    val (offsetXDp, offsetYDp) = offsetOpticoDp ?: if (esVertical) Pair(8f, -30f) else Pair(8f, -20f)
+    val offsetXPx = offsetXDp * densidad
+    val offsetYPx = offsetYDp * densidad
 
     val centroXPx = w / 2f + offsetXPx
     val centroYPx = h / 2f + offsetYPx
 
     val tamanyoBotonDp = 72.dp
-    val tamanyoBotonPx = with(density) { tamanyoBotonDp.toPx() }
+    val tamanyoBotonPx = 72f * densidad
     val botonMitadPx = (tamanyoBotonPx / 2f).roundToInt()
 
     return GeometricoCirculo(
-        tamanyoCirculoDp = with(density) { tamanoPx.toDp() },
+        tamanyoCirculoDp = (tamanoPx / densidad).dp,
         radioPx = radioPx,
         centroXPx = centroXPx,
         centroYPx = centroYPx,
         tamanyoBotonDp = tamanyoBotonDp,
         botonMitadPx = botonMitadPx
     )
+}
+
+/**
+ * Calcula la geometría del círculo para un pane dado en píxeles.
+ * Réplica de LayoutCirculo.calcular(pantalla:sizePane:) de iOS.
+ */
+@Composable
+fun recordarGeometricoCirculo(paneWidthPx: Int, paneHeightPx: Int): GeometricoCirculo {
+    val density = LocalDensity.current
+    return calcularGeometricoCirculo(paneWidthPx, paneHeightPx, density.density)
 }

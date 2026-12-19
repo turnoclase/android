@@ -10,7 +10,7 @@ import java.util.Random
 class Nombres {
 
     // REF: Nombres más frecuentes: http://www.ine.es/dyngs/INEbase/es/operacion.htm?c=Estadistica_C&cid=1254736177009&menu=ultiDatos&idp=1254734710990
-    private val nombres_es = arrayOf(
+    val nombres_es = arrayOf(
         "Jose",
         "Antonio",
         "Juan",
@@ -214,7 +214,7 @@ class Nombres {
     )
 
     // REF: Baby names in England and Wales: https://www.ons.gov.uk/peoplepopulationandcommunity/birthsdeathsandmarriages/livebirths/bulletins/babynamesenglandandwales/2015
-    private val nombres_en = arrayOf(
+    val nombres_en = arrayOf(
         "Oliver",
         "Jack",
         "Harry",
@@ -419,7 +419,7 @@ class Nombres {
 
     // REF: http://www.eustat.eus/elementos/ele0005700/Lista_de_los_100_nombres_de_nina_mas_frecuentes_en_la_CA_de_Euskadi/tbl0005715_c.html
     // REF: http://www.eustat.eus/elementos/ele0005700/Lista_de_los_100_nombres_de_nino_mas_frecuentes_en_la_CA_de_Euskadi/tbl0005716_c.html
-    private val nombres_eu = arrayOf(
+    val nombres_eu = arrayOf(
         "Jon",
         "Markel",
         "Julen",
