@@ -27,7 +27,7 @@ import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
-import com.jaureguialzo.turnoclase.BuildConfig
+import com.jaureguialzo.turnoclase.ModoDemo
 import com.jaureguialzo.turnoclase.Nombres
 import com.jaureguialzo.turnoclase.R
 import com.jaureguialzo.turnoclase.model.AulaHistorico
@@ -131,7 +131,8 @@ class ConexionViewModel(application: Application) : AndroidViewModel(application
         nombreUsuario = prefs.getString("nombreUsuario", "") ?: ""
         historicoAulas = AulaHistoricoRepo.cargar(prefs)
 
-        if (BuildConfig.DEBUG && codigoAula.isEmpty()) {
+        if (ModoDemo.activo) {
+            // Modo demo explícito: datos de muestra, sin red.
             codigoAula = "BE131"
             nombreUsuario = placeholder
         }
@@ -153,6 +154,20 @@ class ConexionViewModel(application: Application) : AndroidViewModel(application
         }.apply()
 
         codigoAulaActual = codigo
+
+        if (ModoDemo.activo) {
+            // Modo demo explícito: transición inmediata con datos de muestra, sin red.
+            codigoAulaActual = "BE131"
+            reiniciarCronometro()
+            estadoTurno = EstadoTurno.EnCola(n)
+            cargando = false
+            mostrarError = false
+            errorRed = false
+            mostrarBotonActualizar = true
+            mostrandoTurno = true
+            return
+        }
+
         pedirTurno = true
         atendido = false
         encolando = false
@@ -515,6 +530,18 @@ class ConexionViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun actualizar() {
+        if (ModoDemo.activo) {
+            // Modo demo explícito: simula la progresión de turnos sin red.
+            when {
+                n > 0 -> estadoTurno = EstadoTurno.EnCola(n)
+                n == 0 -> estadoTurno = EstadoTurno.EsTuTurno
+                else -> estadoTurno = EstadoTurno.VolverAEmpezar
+            }
+            mostrarCronometro = false
+            mostrarError = false
+            n -= 1
+            return
+        }
         if (atendido) {
             Log.d(TAG, "Pidiendo nuevo turno")
             iniciarCarga()
@@ -689,6 +716,10 @@ class ConexionViewModel(application: Application) : AndroidViewModel(application
             }
         }
     }
+
+    // MARK: - Propiedades internas del modo demo
+    /// Contador del modo demo: arranca en 2 para simular el histórico de pantallas.
+    var n = 2
 
     // MARK: - Duración mínima de carga
 

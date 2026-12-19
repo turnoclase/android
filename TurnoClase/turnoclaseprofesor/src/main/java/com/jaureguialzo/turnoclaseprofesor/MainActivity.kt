@@ -52,6 +52,8 @@ class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Modo demo explícito (argumento de lanzamiento "demoMode"): datos de muestra, sin red.
+        ModoDemo.activo = intent?.getBooleanExtra("demoMode", false) == true
         setContent {
             TurnoClaseProfesorTheme {
                 val vm: AulaViewModel = viewModel()

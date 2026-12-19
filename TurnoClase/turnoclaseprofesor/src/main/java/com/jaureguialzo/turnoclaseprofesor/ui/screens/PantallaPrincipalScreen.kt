@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jaureguialzo.turnoclaseprofesor.R
+import com.jaureguialzo.turnoclaseprofesor.ModoDemo
 import com.jaureguialzo.turnoclaseprofesor.ui.components.AnimacionPuntos
 import com.jaureguialzo.turnoclaseprofesor.ui.components.BotonCircular
 import com.jaureguialzo.turnoclaseprofesor.ui.components.BotonCircularIcono
@@ -178,6 +180,7 @@ fun PantallaPrincipalScreen(
                                 modifier = Modifier
                                     .padding(horizontal = 16.dp)
                                     .fillMaxWidth()
+                                    .testTag("etiquetaNombre")
                             )
                         }
                     }
@@ -194,7 +197,8 @@ fun PantallaPrincipalScreen(
                             byN60 - botonMitad
                         )
                     },
-                    onClick = { vm.feedbackTactilLigero(); onMostrarMenu() }
+                    onClick = { vm.feedbackTactilLigero(); onMostrarMenu() },
+                    testTag = "botonCodigoAula"
                 )
 
                 // Botón cola (rojo, 30°)
@@ -208,7 +212,12 @@ fun PantallaPrincipalScreen(
                             by30 - botonMitad
                         )
                     },
-                    onClick = { vm.feedbackTactilLigero(); onMostrarColaReal() }
+                    onClick = {
+                        vm.feedbackTactilLigero()
+                        if (ModoDemo.activo) vm.mostrarSiguiente(avanzarCola = true)
+                        else onMostrarColaReal()
+                    },
+                    testTag = "botonEnCola"
                 )
 
                 // Botón siguiente/recargar (azul, 150°)
@@ -226,7 +235,8 @@ fun PantallaPrincipalScreen(
                                 by150 - botonMitad
                             )
                         },
-                        onClick = { vm.feedbackTactilLigero(); vm.reintentar() }
+                        onClick = { vm.feedbackTactilLigero(); vm.reintentar() },
+                        testTag = "botonSiguiente"
                     )
                 } else {
                     BotonCircularIcono(
@@ -241,7 +251,8 @@ fun PantallaPrincipalScreen(
                                 by150 - botonMitad
                             )
                         },
-                        onClick = { vm.feedbackTactilLigero(); vm.mostrarSiguiente(avanzarCola = true) }
+                        onClick = { vm.feedbackTactilLigero(); vm.mostrarSiguiente(avanzarCola = true) },
+                        testTag = "botonSiguiente"
                     )
                 }
 

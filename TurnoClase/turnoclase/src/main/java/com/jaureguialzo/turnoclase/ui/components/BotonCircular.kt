@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.testTag
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -65,7 +66,8 @@ fun BotonCircular(
     monoespacio: Boolean = false,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    testTag: String? = null,
 ) {
     var pulsado by remember { mutableStateOf(false) }
 
@@ -103,6 +105,9 @@ fun BotonCircular(
                 }
             }
     ) {
+        val textModifier = Modifier
+            .padding(horizontal = 6.dp)
+            .graphicsLayer { this.alpha = alphaContenido }
         Text(
             text = titulo,
             color = colorTexto,
@@ -111,9 +116,7 @@ fun BotonCircular(
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
             fontFamily = if (monoespacio) FontFamily.Monospace else null,
-            modifier = Modifier
-                .padding(horizontal = 6.dp)
-                .graphicsLayer { this.alpha = alphaContenido }
+            modifier = if (testTag != null) textModifier.testTag(testTag) else textModifier
         )
     }
 }
@@ -129,7 +132,8 @@ fun BotonCircularIcono(
     tamanyoIcono: Dp = 32.dp,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    testTag: String? = null,
 ) {
     var pulsado by remember { mutableStateOf(false) }
 
@@ -167,13 +171,14 @@ fun BotonCircularIcono(
                 }
             }
     ) {
+        val iconModifier = Modifier
+            .size(tamanyoIcono)
+            .graphicsLayer { this.alpha = alphaContenido }
         Icon(
             painter = painter,
             contentDescription = null,
             tint = colorIcono,
-            modifier = Modifier
-                .size(tamanyoIcono)
-                .graphicsLayer { this.alpha = alphaContenido }
+            modifier = if (testTag != null) iconModifier.testTag(testTag) else iconModifier
         )
     }
 }

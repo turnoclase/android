@@ -41,6 +41,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -209,7 +210,8 @@ fun PantallaInicialScreen(
                                     .height(36.dp)
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(50))
-                                    .background(colorRelleno),
+                                    .background(colorRelleno)
+                                    .testTag("campoAula"),
                                 decorationBox = { innerTextField ->
                                     Box(
                                         contentAlignment = Alignment.Center,
@@ -310,7 +312,8 @@ fun PantallaInicialScreen(
                             by150 - botonMitad
                         )
                     },
-                    onClick = { focusManager.clearFocus(); vm.conectar() })
+                    onClick = { focusManager.clearFocus(); vm.conectar() },
+                    testTag = "botonSiguiente")
             }
         }
     }

@@ -21,7 +21,6 @@ import androidx.lifecycle.viewModelScope
 import com.google.firebase.Timestamp
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.BuildConfig
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
@@ -31,6 +30,8 @@ import com.google.firebase.firestore.FirebaseFirestoreSettings
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Source
 import com.google.firebase.functions.FirebaseFunctions
+import com.jaureguialzo.turnoclaseprofesor.ModoDemo
+import com.jaureguialzo.turnoclaseprofesor.Nombres
 import com.jaureguialzo.turnoclaseprofesor.model.AlumnoCola
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -61,6 +62,10 @@ class AulaViewModel(application: Application) : AndroidViewModel(application) {
 
     val MAX_AULAS = 16
     val tiempos = listOf(0, 1, 2, 3, 5, 10, 15, 20, 30, 45, 60)
+
+    // MARK: - Propiedades internas del modo demo
+    /// Contador del modo demo: arranca en 2 para simular el histórico de pantallas.
+    var n = 2
 
     // MARK: - Propiedades internas
     private val duracionMinimaCarga = 1000L
@@ -131,11 +136,14 @@ class AulaViewModel(application: Application) : AndroidViewModel(application) {
 
         Log.d(TAG, "Iniciando la aplicación...")
 
-        if (BuildConfig.DEBUG && isRunningTest()) {
+        if (ModoDemo.activo) {
+            // Modo demo explícito: datos de muestra, sin red.
             actualizarAulaUI(codigo = "BE131", enColaVal = 0)
             nombreAlumno = ""
             PIN = "1234"
             numAulas = 2
+            cargando = false
+            mostrarIndicador = false
         } else {
             actualizarAulaUI(codigo = "...", enColaVal = 0)
             nombreAlumno = ""
@@ -452,6 +460,18 @@ class AulaViewModel(application: Application) : AndroidViewModel(application) {
     // MARK: - Mostrar siguiente
 
     fun mostrarSiguiente(avanzarCola: Boolean = false) {
+        // Modo demo explícito: simula la progresión de la cola sin red.
+        if (ModoDemo.activo) {
+            if (n >= 0) {
+                enCola = n
+                nombreAlumno = Nombres().aleatorio()
+            } else {
+                enCola = 0
+                nombreAlumno = ""
+            }
+            n -= 1
+            return
+        }
         Log.d(TAG, "Mostrando el siguiente alumno...")
         val refAulaLocal = refAula ?: return
         if (avanzarCola) avanzandoCola = true
@@ -805,14 +825,6 @@ class AulaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun isRunningTest(): Boolean {
-        return try {
-            Class.forName("androidx.test.espresso.Espresso")
-            true
-        } catch (e: ClassNotFoundException) {
-            false
-        }
-    }
 
     override fun onCleared() {
         super.onCleared()

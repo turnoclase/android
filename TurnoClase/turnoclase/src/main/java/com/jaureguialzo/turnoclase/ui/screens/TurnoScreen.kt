@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.material3.MaterialTheme
@@ -139,14 +140,14 @@ fun TurnoScreen(vm: ConexionViewModel) {
                             vm.mostrarError -> Text(
                                 text = mensajeCentro(vm),
                                 fontSize = 22.sp, textAlign = TextAlign.Center, color = Color.Black,
-                                modifier = Modifier.padding(horizontal = 20.dp)
+                                modifier = Modifier.padding(horizontal = 20.dp).testTag("etiquetaMensaje")
                             )
 
                             else -> Text(
                                 text = mensajeEstado(vm),
                                 fontSize = mensajeFontSize(vm).sp,
                                 textAlign = TextAlign.Center, color = Color.Black,
-                                modifier = Modifier.padding(horizontal = 20.dp),
+                                modifier = Modifier.padding(horizontal = 20.dp).testTag("etiquetaMensaje"),
                                 maxLines = 2,
                                 lineHeight = (mensajeFontSize(vm) * 1.1f).sp
                             )
@@ -165,7 +166,8 @@ fun TurnoScreen(vm: ConexionViewModel) {
                             by30 - botonMitad
                         )
                     },
-                    onClick = {}
+                    onClick = {},
+                    testTag = "botonCodigoAula"
                 )
 
                 // Botón cancelar (rojo, -60°)
@@ -182,7 +184,8 @@ fun TurnoScreen(vm: ConexionViewModel) {
                             byN60 - botonMitad
                         )
                     },
-                    onClick = { vm.cancelar() }
+                    onClick = { vm.cancelar() },
+                    testTag = "botonCancelar"
                 )
 
                 // Botón actualizar/cronómetro/recargar (azul, 150°)
@@ -226,7 +229,8 @@ fun TurnoScreen(vm: ConexionViewModel) {
                         modifier = Modifier
                             .absoluteOffset { IntOffset(bx150 - botonMitad, by150 - botonMitad) }
                             .alpha(if (vm.mostrarBotonActualizar) 1f else 0f),
-                        onClick = { vm.actualizar() }
+                        onClick = { vm.actualizar() },
+                        testTag = "botonActualizar"
                     )
                 }
             }

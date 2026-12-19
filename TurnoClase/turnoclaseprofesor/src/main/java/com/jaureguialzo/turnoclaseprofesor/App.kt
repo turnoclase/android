@@ -37,6 +37,7 @@ class App : Application() {
         super.onCreate()
 
         FirebaseApp.initializeApp(/*context=*/this)
+        configurarEmuladores()
         installAppCheckProviderFactory(FirebaseAppCheck.getInstance())
 
         // Pre-calentar tokens de App Check y Auth en segundo plano al arrancar la app.
