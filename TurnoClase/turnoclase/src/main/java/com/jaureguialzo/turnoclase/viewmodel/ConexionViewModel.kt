@@ -158,6 +158,7 @@ class ConexionViewModel(application: Application) : AndroidViewModel(application
         encolando = false
         ultimaPeticion = null
         iniciarCarga()
+        mostrandoTurno = true   // Transición inmediata, sin esperar a la red
         mostrarError = false
         errorRed = false
         estadoTurno = EstadoTurno.EnCola(0)
@@ -176,16 +177,14 @@ class ConexionViewModel(application: Application) : AndroidViewModel(application
                 refrescarTokens()
                 uid = result.user?.uid
                 Log.d(TAG, "Registrado como usuario con UID: $uid")
-                actualizarAlumno(nombre)
+                viewModelScope.launch { actualizarAlumno(nombre) }
                 encolarAlumno(codigo)
-                mostrandoTurno = true
              } catch (e: Exception) {
                 Log.e(TAG, "Error de inicio de sesión: ${e.message}")
                 errorRed = true
                 estadoTurno = EstadoTurno.Error(
                     getApplication<Application>().getString(R.string.MENSAJE_ERROR_RED)
                 )
-                mostrandoTurno = true
                 actualizarUI()
             }
         }
