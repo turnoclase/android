@@ -274,7 +274,8 @@ fun PantallaInicialScreen(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(50))
                                 .background(colorRelleno)
-                                .focusRequester(nombreFocusRequester),
+                                .focusRequester(nombreFocusRequester)
+                                .testTag("campoNombre"),
                             decorationBox = { innerTextField ->
                                 Box(
                                     contentAlignment = Alignment.Center,
