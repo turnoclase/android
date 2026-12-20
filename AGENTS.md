@@ -32,10 +32,69 @@ Todos los comandos se ejecutan desde `TurnoClase/`:
 ```bash
 ./gradlew assembleDebug      # Compilar en debug
 ./gradlew assembleRelease    # Compilar en release (requiere keystore del repo private/)
-./gradlew test               # Tests unitarios
-./gradlew connectedAndroidTest  # Tests de instrumentación (requiere emulador)
+./gradlew test               # Tests unitarios (sin red)
+./gradlew connectedAndroidTest  # Tests instrumentados (requiere emulador + emuladores de Firebase)
 ./gradlew clean              # Limpiar build
 ```
+
+## Tests
+
+Hay dos flujos de tests **separados** en este repo. Nunca mezclarlos en un mismo commit.
+
+### Flujo 1 — Test auténtico (contra emuladores de Firebase)
+
+El modo auténtico de las apps conectado a la suite de emuladores de Firebase (Auth `9099`,
+Firestore `8080`, Functions `5001`, UI `4000`) — nunca contra producción.
+
+**Precondiciones**
+
+- Emuladores arrancados desde el repo `backend/`:
+  `firebase emulators:start --only auth,firestore,functions`
+  (ver `../backend/AGENTS.md`; puertos y precondiciones documentados ahí).
+- Emulador Android (o dispositivo) conectado vía `adb devices`.
+
+**Comandos** (desde `TurnoClase/`)
+
+```bash
+./gradlew test               # Tests unitarios offline (AulaHistoricoRepo, Nombres, geometría...)
+./gradlew connectedAndroidTest  # Tests instrumentados contra los emuladores
+```
+
+Con varias máquinas virtuales, limitar a una sola con `ANDROID_SERIAL=emulator-55XX`:
+
+```bash
+ANDROID_SERIAL=emulator-5556 ./gradlew connectedAndroidTest
+```
+
+Clases relevantes:
+
+- `ConexionEmuladoresTest` — conexión a los emuladores (Auth/Firestore/Functions).
+- `AlumnoFeatureTest` / `ProfesorFeatureTest` — flujos de punta a punta (entrar → turno →
+  ser atendido; crear aula vía Functions → encolar → atender) contra los emuladores.
+
+Notas:
+
+- El seed de `total/aulas` (contador global de aulas) para `ProfesorFeatureTest` lo gestiona el
+  propio test en su `init`, mediante una instancia nombrada independiente "seed" de Firebase —
+  no hay que tocar la instancia por defecto de la app.
+- En un emulador fresco, la función `nuevoCodigo` devuelve `{ codigo: "?" }` si el documento
+  `total/aulas` no existe; por eso el test del profesor siembra ese documento antes de que
+  la app arranque.
+
+### Flujo 2 — Demo/capturas de pantalla (Fastlane)
+
+Las capturas (Fastlane) se generan con el modo demo explícito — un argumento de lanzamiento
+(`demoMode=true`) que la app lee al arrancar, nunca por detección de tests ni por pistas de red.
+El demo usa datos de muestra (BE131, PIN 1234, etc.) y no toca Firebase ni la red.
+
+**Comando** (desde `TurnoClase/`, requiere emulador Android conectado):
+
+```bash
+./gradlew connectedAndroidTest
+```
+
+`MainActivityTest` genera las capturas con Screengrab (`01-PantallaLogin`…`05-Terminado`).
+Las capturas resultantes alimentan las lanes `capturas` de Fastlane; no editarlas a mano.
 
 ## Estructura del proyecto
 
