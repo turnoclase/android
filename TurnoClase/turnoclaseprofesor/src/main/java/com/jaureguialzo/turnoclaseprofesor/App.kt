@@ -32,6 +32,12 @@ import kotlinx.coroutines.tasks.await
  */
 class App : Application() {
 
+    // Forzar IPv4: la pila por defecto de Android usa AF_INET6, que no puede
+    // enrutar hacia la subred IPv4 (10.0.2.0/24) de los emuladores de Firebase.
+    init {
+        System.setProperty("java.net.preferIPv4Stack", "true")
+    }
+
     // Detectar si la conexión de red está activa o no
     override fun onCreate() {
         super.onCreate()
