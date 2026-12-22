@@ -21,6 +21,7 @@ import androidx.lifecycle.viewModelScope
 import com.google.firebase.Timestamp
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
@@ -161,12 +162,17 @@ class AulaViewModel(application: Application) : AndroidViewModel(application) {
                      }
                      // Tras días de inactividad el token de App Check (y/o de Auth) puede
                      // seguir caducado; forzamos su renovación antes de reconectar.
-                     refrescarTokens()
+                     val sesionNueva = refrescarTokens()
                      uid = mAuth.currentUser?.uid
                      Log.d(TAG, "Registrado como usuario con UID: $uid")
 
                      val uidAnterior = prefs.getString("uidAnterior", "") ?: ""
-                     if (uidAnterior.isNotEmpty() && uidAnterior != uid) {
+                     if (sesionNueva) {
+                         // Sesión recreada tras fallo de renovación: el UID anterior
+                         // queda obsoleto y se reescribe con la sesión nueva.
+                         prefs.edit().putString("uidAnterior", uid).apply()
+                      } else if (uidAnterior.isNotEmpty() && uidAnterior != uid) {
+                         // Sesión restaurada: conservar el UID guardado.
                          uid = uidAnterior
                          Log.d(TAG, "Ya estaba registrado con UID: $uidAnterior")
                       } else {
@@ -220,7 +226,17 @@ class AulaViewModel(application: Application) : AndroidViewModel(application) {
                     // El primer fallo suele deberse a un token de App Check inválido en
                     // arranque en frío (Google Play Services recién levantado): forzar su
                     // renovación para que la lectura de reintento use un token válido.
-                    refrescarTokens()
+                    val sesionNueva = refrescarTokens()
+                    if (sesionNueva) {
+                        // Sesión recreada tras fallo de renovación: reescribir el UID
+                        // guardado y reconstruir la referencia al aula.
+                        val nuevoUid = mAuth.currentUser?.uid
+                        uid = nuevoUid
+                        prefs.edit().putString("uidAnterior", nuevoUid).apply()
+                        if (nuevoUid != null) {
+                            refMisAulas = db.collection("profesores").document(nuevoUid).collection("aulas")
+                        }
+                    }
                     val querySnapshot = withTimeout(10_000) {
                         refMisAulas!!.orderBy("timestamp").get(Source.SERVER).await()
                     }
@@ -575,7 +591,13 @@ class AulaViewModel(application: Application) : AndroidViewModel(application) {
                     // Forzar la renovación de tokens (App Check / Auth) antes del
                     // reintento: si el primer intento falló por un token inválido en
                     // arranque en frío, repetir la lectura sin renovarlo fallaría igual.
-                    refrescarTokens()
+                    val sesionNueva = refrescarTokens()
+                    if (sesionNueva) {
+                        // Sesión recreada tras fallo de renovación: reescribir el UID guardado.
+                        val nuevoUid = mAuth.currentUser?.uid
+                        uid = nuevoUid
+                        prefs.edit().putString("uidAnterior", nuevoUid).apply()
+                    }
                     val querySnapshot = withTimeout(10_000) {
                         db.collectionGroup("aulas")
                             .whereEqualTo("codigo", codigo.uppercase())
@@ -630,7 +652,12 @@ class AulaViewModel(application: Application) : AndroidViewModel(application) {
          // Auth (pueden estar caducados tras días de inactividad) antes de reconectar.
          if (uid != null) {
              viewModelScope.launch {
-                 refrescarTokens()
+                 val sesionNueva = refrescarTokens()
+                 if (sesionNueva) {
+                     // Sesión recreada tras fallo de renovación: reescribir el UID guardado.
+                     uid = mAuth.currentUser?.uid
+                     prefs.edit().putString("uidAnterior", uid).apply()
+                 }
                  val codigoAulaConectada = prefs.getString("codigoAulaConectada", "") ?: ""
                  val pinConectada = prefs.getString("pinConectada", "") ?: ""
                  if (codigoAulaConectada.isNotEmpty() && pinConectada.isNotEmpty()) {
@@ -649,10 +676,15 @@ class AulaViewModel(application: Application) : AndroidViewModel(application) {
                  withTimeout(20_000) {
                      mAuth.signInAnonymously().await()
                   }
-                 refrescarTokens()
+                 val sesionNueva = refrescarTokens()
                  uid = mAuth.currentUser?.uid
                  val uidAnterior = prefs.getString("uidAnterior", "") ?: ""
-                 if (uidAnterior.isNotEmpty() && uidAnterior != uid) {
+                 if (sesionNueva) {
+                     // Sesión recreada tras fallo de renovación: el UID anterior
+                     // queda obsoleto y se reescribe con la sesión nueva.
+                     prefs.edit().putString("uidAnterior", uid).apply()
+                 } else if (uidAnterior.isNotEmpty() && uidAnterior != uid) {
+                     // Sesión restaurada: conservar el UID guardado.
                      uid = uidAnterior
                  } else {
                      prefs.edit().putString("uidAnterior", uid).apply()
@@ -840,14 +872,37 @@ class AulaViewModel(application: Application) : AndroidViewModel(application) {
      // Tras días de inactividad pueden estar caducados y solo se renuevan si se pide
      // una renovación forzada; de lo contrario las peticiones siguen con un token
      // expirado y fallan hasta que se cierra la app y se arranca de nuevo.
-    private suspend fun refrescarTokens() {
+     //
+     // Si el SDK rechaza la sesión (p. ej. la sesión guardada pertenece a otra
+     // instancia del emulador), cierra la sesión y crea una cuenta anónima nueva.
+     //
+     // Returns: true si la sesión se recreó (es nueva); false si se mantuvo.
+    private suspend fun refrescarTokens(): Boolean {
         runCatching {
             appCheck.getToken(true).await()
           }
-        runCatching {
-            mAuth.currentUser?.getIdToken(true)?.await()
-          }
+        val currentUser = mAuth.currentUser ?: return false
+        try {
+            currentUser.getIdToken(true).await()
+            return false
+        } catch (e: Exception) {
+            // Solo recrear la sesión si el token es inválido/caducado. Otros errores
+            // (red, timeout) se ignoran para no cerrar la sesión guardada.
+            if (e !is FirebaseAuthInvalidUserException) {
+                Log.e(TAG, "No se pudo refrescar el token: ${e.message}")
+                return false
+            }
+            mAuth.signOut()
+            return try {
+                val nueva = mAuth.signInAnonymously().await()
+                Log.i(TAG, "Sesión recreada tras fallo de renovación del token")
+                nueva.user != null
+            } catch (e2: Exception) {
+                Log.e(TAG, "Error al recrear la sesión: ${e2.message}")
+                false
+            }
         }
+      }
 
     companion object {
         private const val TAG = "AulaViewModel"

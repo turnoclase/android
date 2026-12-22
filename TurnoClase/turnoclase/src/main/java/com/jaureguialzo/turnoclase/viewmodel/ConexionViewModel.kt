@@ -18,6 +18,7 @@ import androidx.lifecycle.viewModelScope
 import com.google.firebase.Timestamp
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
@@ -190,7 +191,7 @@ class ConexionViewModel(application: Application) : AndroidViewModel(application
                 // puede seguir caducado; forzamos la renovación para que las siguientes
                 // peticiones a Firestore no fallen con un token expirado.
                 refrescarTokens()
-                uid = result.user?.uid
+                uid = mAuth.currentUser?.uid ?: result.user?.uid
                 Log.d(TAG, "Registrado como usuario con UID: $uid")
                 viewModelScope.launch { actualizarAlumno(nombre) }
                 encolarAlumno(codigo)
@@ -248,7 +249,11 @@ class ConexionViewModel(application: Application) : AndroidViewModel(application
                 // se fuerza su renovación antes de repetir la lectura.
                 try {
                     delay(2_500)
-                    refrescarTokens()
+                    val sesionNueva = refrescarTokens()
+                    if (sesionNueva) {
+                        // Sesión recreada tras fallo de renovación: actualizar el UID.
+                        uid = mAuth.currentUser?.uid
+                    }
                     val querySnapshot = withTimeout(10_000) {
                         db.collectionGroup("aulas")
                             .whereEqualTo("codigo", codigo)
@@ -512,7 +517,7 @@ class ConexionViewModel(application: Application) : AndroidViewModel(application
                 // Asegurar que el token de App Check y de Auth estén frescos antes de
                 // reconectar, incluso si la sesión ya existía.
                 refrescarTokens()
-                uid = result.user?.uid
+                uid = mAuth.currentUser?.uid ?: result.user?.uid
                 actualizarAlumno(nombre)
                 encolarAlumno(codigo)
               } catch (e: Exception) {
@@ -593,7 +598,7 @@ class ConexionViewModel(application: Application) : AndroidViewModel(application
                 // Asegurar que el token de App Check y de Auth estén frescos antes de
                 // encolar en el aula nuevo.
                 refrescarTokens()
-                uid = result.user?.uid
+                uid = mAuth.currentUser?.uid ?: result.user?.uid
                 Log.d(TAG, "Registrado como usuario con UID: $uid")
                 actualizarAlumno(nombreEfectivo)
                 encolarAlumno(codigoNuevo)
@@ -770,13 +775,36 @@ class ConexionViewModel(application: Application) : AndroidViewModel(application
      // tokens suelen estar caducados y el SDK solo los renueva si se pide una
      // renovación forzada; de lo contrario las peticiones a Firestore siguen con
      // un token expirado y fallan hasta que se cierra la app y se arranca de nuevo.
-    private suspend fun refrescarTokens() {
+     //
+     // Si el SDK rechaza la sesión (p. ej. la sesión guardada pertenece a otra
+     // instancia del emulador), cierra la sesión y crea una cuenta anónima nueva.
+     //
+     // Returns: true si la sesión se recreó (es nueva); false si se mantuvo.
+    private suspend fun refrescarTokens(): Boolean {
         runCatching {
             appCheck.getToken(true).await()
           }
-        runCatching {
-            mAuth.currentUser?.getIdToken(true)?.await()
-          }
+        val currentUser = mAuth.currentUser ?: return false
+        try {
+            currentUser.getIdToken(true).await()
+            return false
+        } catch (e: Exception) {
+            // Solo recrear la sesión si el token es inválido/caducado. Otros errores
+            // (red, timeout) se ignoran para no cerrar la sesión guardada.
+            if (e !is FirebaseAuthInvalidUserException) {
+                Log.e(TAG, "No se pudo refrescar el token: ${e.message}")
+                return false
+            }
+            mAuth.signOut()
+            return try {
+                val nueva = mAuth.signInAnonymously().await()
+                Log.i(TAG, "Sesión recreada tras fallo de renovación del token")
+                nueva.user != null
+            } catch (e2: Exception) {
+                Log.e(TAG, "Error al recrear la sesión: ${e2.message}")
+                false
+            }
+        }
        }
 
      companion object {
