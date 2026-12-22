@@ -1,6 +1,10 @@
 // Feature test de UI contra la suite de emuladores de Firebase (alumno, punta a punta).
 // La app corre con los emuladores (Auth/Firestore/Functions configurados en App.onCreate)
 // y ejercita el flujo completo: entrar al aula -> mostrar el turno -> ser atendido.
+//
+// Las reglas del emulador (copias de las de producción) rechazan escrituras sin
+// autenticación, así que el test crea su propia sesión anónima y siembra el aula
+// como su propietaria (el alumno la lee por código, que sí está permitido).
 package com.jaureguialzo.turnoclase
 
 import android.content.Context
@@ -15,6 +19,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
@@ -49,9 +55,19 @@ class AlumnoFeatureTest {
             // 1. Limpiar las preferencias persistidas (SharedPreferences del paquete)
             limpiarPreferenciasApp()
 
-            // 2. Sembrar el aula en el emulador de Firestore (el alumno lee por codigo)
-            val db = FirebaseFirestore.getInstance()
-            val aulaRef = db.collection("profesores").document("test-teacher")
+            // 2. Sesión anónima del test y aula propia con un código único
+            val contexto = ApplicationProvider.getApplicationContext<Context>()
+            val options = com.google.firebase.FirebaseOptions.fromResource(contexto)
+            checkNotNull(options) { "No se pudo leer google-services.json" }
+            val seedApp = FirebaseApp.initializeApp(contexto, options, "seed")
+            val seedAuth = FirebaseAuth.getInstance(seedApp)
+            val seedDb = FirebaseFirestore.getInstance(seedApp)
+            seedDb.useEmulator("10.0.2.2", 8080)
+            val usuario = seedAuth.signInAnonymously().await().user
+            checkNotNull(usuario) { "No se pudo crear la sesión anónima del test" }
+            val seedUid = usuario.uid
+
+            val aulaRef = seedDb.collection("profesores").document(seedUid)
                 .collection("aulas").document("aula-test-1")
             aulaRef.set(mapOf("codigo" to aulaCodigo, "espera" to 5, "pin" to "1234")).await()
 
