@@ -888,8 +888,11 @@ class AulaViewModel(application: Application) : AndroidViewModel(application) {
         } catch (e: Exception) {
             // Solo recrear la sesión si el token es inválido/caducado. Otros errores
             // (red, timeout) se ignoran para no cerrar la sesión guardada.
-            if (e !is FirebaseAuthInvalidUserException) {
-                Log.e(TAG, "No se pudo refrescar el token: ${e.message}")
+            // El SDK no mapea `INVALID_REFRESH_TOKEN` a una excepción específica: lo
+            // entrega como FirebaseException cuyo mensaje indica el error.
+            val mensaje = e.message ?: ""
+            if (e !is FirebaseAuthInvalidUserException && !mensaje.contains("INVALID_REFRESH_TOKEN")) {
+                Log.e(TAG, "No se pudo refrescar el token: $mensaje")
                 return false
             }
             mAuth.signOut()
