@@ -625,6 +625,7 @@ class ConexionViewModel(application: Application) : AndroidViewModel(application
 
     private fun abandonarCola() {
         mostrandoTurno = false
+        codigoAulaActual = ""
         val posRef = refPosicion ?: return
         viewModelScope.launch {
             try {

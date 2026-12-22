@@ -84,6 +84,7 @@ fun PantallaInicialScreen(
         ) {
             HistoricoAulasScreen(
                 historico = vm.historicoAulas,
+                codigoActual = vm.codigoAulaActual,
                 onSeleccionar = { aula ->
                     vm.codigoAula = aula.codigo
                 },
@@ -142,6 +143,7 @@ fun PantallaInicialScreen(
                         onSeleccionar = { aula ->
                             vm.codigoAula = aula.codigo
                         },
+                        codigoActual = vm.codigoAulaActual,
                         onEtiquetarActualizar = { id, etiqueta ->
                             vm.actualizarEtiquetaHistorico(id, etiqueta)
                         },

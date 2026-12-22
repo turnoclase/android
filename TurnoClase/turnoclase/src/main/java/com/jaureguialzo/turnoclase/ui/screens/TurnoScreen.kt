@@ -95,6 +95,7 @@ fun TurnoScreen(vm: ConexionViewModel) {
                         onSeleccionar = { aula ->
                             vm.cambiarDeAula(aula.codigo)
                         },
+                        codigoActual = vm.codigoAulaActual,
                         onEtiquetarActualizar = { id, etiqueta ->
                             vm.actualizarEtiquetaHistorico(id, etiqueta)
                         },

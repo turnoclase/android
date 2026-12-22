@@ -27,7 +27,8 @@ fun HistoricoAulasScreen(
     onSeleccionar: (AulaHistorico) -> Unit,
     onEtiquetarActualizar: (String, String) -> Unit,
     onEliminar: (String) -> Unit,
-    onCerrar: () -> Unit
+    onCerrar: () -> Unit,
+    codigoActual: String = ""
 ) {
     Scaffold(
         topBar = {
@@ -52,6 +53,7 @@ fun HistoricoAulasScreen(
             },
             onEtiquetarActualizar = onEtiquetarActualizar,
             onEliminar = onEliminar,
+            codigoActual = codigoActual,
             modifier = Modifier.padding(paddingValues)
         )
     }

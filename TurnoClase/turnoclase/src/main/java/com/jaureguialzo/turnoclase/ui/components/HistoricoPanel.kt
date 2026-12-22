@@ -60,6 +60,7 @@ fun HistoricoPanel(
     onSeleccionar: (AulaHistorico) -> Unit,
     onEtiquetarActualizar: (String, String) -> Unit,
     onEliminar: (String) -> Unit,
+    codigoActual: String = "",
     modifier: Modifier = Modifier
 ) {
     var modoEdicion by remember { mutableStateOf(false) }
@@ -112,6 +113,7 @@ fun HistoricoPanel(
             onEtiquetarActualizar = onEtiquetarActualizar,
             onEliminar = onEliminar,
             modoEdicion = modoEdicion,
+            codigoActual = codigoActual,
             modifier = Modifier.fillMaxSize()
         )
     }
@@ -125,6 +127,7 @@ fun HistoricoContenido(
     onEtiquetarActualizar: (String, String) -> Unit,
     onEliminar: (String) -> Unit,
     modoEdicion: Boolean = false,
+    codigoActual: String = "",
     modifier: Modifier = Modifier
 ) {
     var aulaParaEtiquetar by remember { mutableStateOf<AulaHistorico?>(null) }
@@ -211,6 +214,7 @@ fun HistoricoContenido(
                 ) {
                     FilaAulaHistorico(
                         aula = aula,
+                        esActual = aula.codigo == codigoActual,
                         modoEdicion = modoEdicion,
                         onSeleccionar = {
                             if (!modoEdicion) onSeleccionar(aula)
@@ -234,6 +238,7 @@ fun HistoricoContenido(
 @Composable
 private fun FilaAulaHistorico(
     aula: AulaHistorico,
+    esActual: Boolean = false,
     modoEdicion: Boolean,
     onSeleccionar: () -> Unit,
     onEtiquetar: () -> Unit,
@@ -247,12 +252,13 @@ private fun FilaAulaHistorico(
             .background(MaterialTheme.colorScheme.surface)
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        // Código de aula en cápsula gris (equivalente a iOS)
+        // Código de aula en cápsula gris (equivalente a iOS);
+        // rojo con texto blanco cuando es el aula conectada
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
-                .background(Gris)
+                .background(if (esActual) Rojo else Gris)
                 .padding(horizontal = 12.dp, vertical = 6.dp)
                 .pointerInput(aula.id, modoEdicion) { detectTapGestures { onSeleccionar() } }
         ) {
@@ -260,7 +266,7 @@ private fun FilaAulaHistorico(
                 text = aula.codigo,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.Black
+                color = if (esActual) Color.White else Color.Black
             )
         }
 
