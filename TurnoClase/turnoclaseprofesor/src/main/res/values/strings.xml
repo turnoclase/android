@@ -51,4 +51,8 @@
     <string name="cola_vaciar_confirmar">Clear</string>
     <string name="editar">Edit</string>
     <string name="listo">Done</string>
+    <string name="permiso_red_local_titulo">Local network permission required</string>
+    <string name="permiso_red_local_mensaje">The app needs access to the local network to connect to the Firebase emulators. Grant the permission to continue.</string>
+    <string name="permiso_red_local_boton_conceder">Grant permission</string>
+    <string name="permiso_red_local_boton_ahora_no">Not now</string>
 </resources>

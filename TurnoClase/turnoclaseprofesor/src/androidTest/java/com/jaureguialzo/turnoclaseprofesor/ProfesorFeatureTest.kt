@@ -47,7 +47,13 @@ class ProfesorFeatureTest {
         limpiarPreferenciasApp(contexto)
     }
 
+    // Permiso de red local (Android 17 / SDK 37): la app y el test necesitan
+    // conectar a los emuladores en 10.0.2.2. PermisoRedLocalRule lo otorga antes de
+    // cualquier @Before/test, con orden menor que la rule de composición (que lanza la app).
     @get:Rule
+    val permissionRule = PermisoRedLocalRule()
+
+    @get:Rule(order = 1)
     val composeRule = AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActivity>(
         activityRule = ActivityScenarioRule(
             Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)

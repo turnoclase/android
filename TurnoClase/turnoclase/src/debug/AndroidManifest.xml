@@ -1,6 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- En builds de debug (y en tests) la app conecta a los emuladores de Firebase de la
+         máquina local (10.0.2.2). Desde Android 17 (SDK 37), el acceso a la red local
+         requiere el permiso de ejecución ACCESS_LOCAL_NETWORK (grupo NEARBY_DEVICES). -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
     <!-- Allows unlocking your device and activating its screen so UI tests can succeed -->
     <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />

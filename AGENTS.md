@@ -52,6 +52,11 @@ Firestore `8080`, Functions `5001`, UI `4000`) — nunca contra producción.
   `firebase emulators:start --only auth,firestore,functions`
   (ver `../backend/AGENTS.md`; puertos y precondiciones documentados ahí).
 - Emulador Android (o dispositivo) conectado vía `adb devices`.
+- **Android 17 (SDK 37)+**: las apps de debug/test declaran y solicitan en tiempo de ejecución
+  `android.permission.ACCESS_LOCAL_NETWORK` en el manifiesto de debug (`src/debug/AndroidManifest.xml`),
+  porque desde Android 17 el acceso a la red local (p. ej. a los emuladores en `10.0.2.2`) está restringido.
+- Los tests instrumentados otorgan ese permiso a la app antes de lanzarla mediante
+  `PermisoRedLocalRule` (`src/androidTest/.../PermisoRedLocalRule.kt`), que es un no-op en SDK 36 y anteriores.
 
 **Comandos** (desde `TurnoClase/`)
 

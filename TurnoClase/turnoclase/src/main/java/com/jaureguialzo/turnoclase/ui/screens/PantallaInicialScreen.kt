@@ -65,7 +65,9 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaInicialScreen(
-    vm: ConexionViewModel, colorRelleno: Color = Color.White
+    vm: ConexionViewModel,
+    colorRelleno: Color = Color.White,
+    permisoRedLocalConcedido: Boolean = true
 ) {
     val focusManager = LocalFocusManager.current
     val density = LocalDensity.current
@@ -269,7 +271,7 @@ fun PantallaInicialScreen(
                             ),
                             keyboardActions = KeyboardActions(onGo = {
                                 keyboardController?.hide()
-                                if (vm.puedeConectar) vm.conectar()
+                                if (vm.puedeConectar && permisoRedLocalConcedido) vm.conectar()
                             }),
                             modifier = Modifier
                                 .height(36.dp)
@@ -308,7 +310,7 @@ fun PantallaInicialScreen(
                     colorIcono = Color.White,
                     tamanyo = tamanyoBotonDp,
                     tamanyoIcono = 72.dp,
-                    enabled = vm.puedeConectar,
+                    enabled = vm.puedeConectar && permisoRedLocalConcedido,
                     modifier = Modifier.absoluteOffset {
                         IntOffset(
                             bx150 - botonMitad,

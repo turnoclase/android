@@ -17,9 +17,13 @@
 
 package com.jaureguialzo.turnoclaseprofesor
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -34,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jaureguialzo.turnoclaseprofesor.ui.components.ListaColaAlumnos
@@ -56,9 +61,38 @@ class MainActivity : ComponentActivity() {
         ModoDemo.activo = intent?.getBooleanExtra("demoMode", false) == true
         setContent {
             TurnoClaseProfesorTheme {
-                val vm: AulaViewModel = viewModel()
+                val contexto = LocalContext.current
+                // El permiso de red local solo es necesario en builds de debug (emuladores locales)
+                // y desde Android 17 (SDK 37): en SDK 36 y anteriores se otorga implícitamente.
+                val requierePermiso = BuildConfig.DEBUG && !ModoDemo.activo &&
+                    android.os.Build.VERSION.SDK_INT >= 37
+                var redLocalConcedido by remember {
+                    mutableStateOf(
+                        !requierePermiso ||
+                            contexto.checkSelfPermission(
+                                Manifest.permission.ACCESS_LOCAL_NETWORK
+                            ) == PackageManager.PERMISSION_GRANTED
+                    )
+                }
+                var permisoDescartado by remember { mutableStateOf(false) }
+                val lanzarPermiso = rememberLauncherForActivityResult(
+                    ActivityResultContracts.RequestPermission()
+                ) { concedido -> redLocalConcedido = concedido }
 
-                LaunchedEffect(Unit) { vm.iniciar() }
+                // Solicitud del permiso de red local al arrancar (solo debug, sin modo demo).
+                LaunchedEffect(requierePermiso) {
+                    if (requierePermiso &&
+                        contexto.checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        lanzarPermiso.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+                    }
+                }
+
+                // No iniciar la conexión hasta tener el permiso de red local (si se requiere).
+                val vm: AulaViewModel = viewModel()
+                LaunchedEffect(redLocalConcedido) {
+                    if (redLocalConcedido) vm.iniciar()
+                }
 
                 // Estado de diálogos
                 var mostrarMenuAcciones by remember { mutableStateOf(false) }
@@ -212,6 +246,26 @@ class MainActivity : ComponentActivity() {
                             onCerrar = { mostrarAjustes = false }
                         )
                     }
+                }
+                // Permiso de red local no concedido (solo builds de debug): diálogo de aviso.
+                if (requierePermiso && !redLocalConcedido && !permisoDescartado) {
+                    AlertDialog(
+                        onDismissRequest = { permisoDescartado = true },
+                        title = { Text(stringResource(R.string.permiso_red_local_titulo)) },
+                        text = { Text(stringResource(R.string.permiso_red_local_mensaje)) },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                lanzarPermiso.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+                            }) {
+                                Text(stringResource(R.string.permiso_red_local_boton_conceder))
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { permisoDescartado = true }) {
+                                Text(stringResource(R.string.permiso_red_local_boton_ahora_no))
+                            }
+                        }
+                    )
                 }
             }
         }

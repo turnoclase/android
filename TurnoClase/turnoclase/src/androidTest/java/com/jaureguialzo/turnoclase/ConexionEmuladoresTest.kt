@@ -19,7 +19,13 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ConexionEmuladoresTest {
 
+    // Permiso de red local (Android 17 / SDK 37): la app y el test necesitan
+    // conectar a los emuladores en 10.0.2.2. PermisoRedLocalRule lo otorga antes de
+    // cualquier @Before/test, con orden menor que la rule del escenario (que lanza la app).
     @get:Rule
+    val permissionRule = PermisoRedLocalRule()
+
+    @get:Rule(order = 1)
     val scenarioRule = ActivityScenarioRule(MainActivity::class.java)
 
     @Test
